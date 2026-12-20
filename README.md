@@ -17,7 +17,7 @@ npm run dev
 
 Then open http://localhost:5188. Opening `index.html` by double-clicking it does not work, because browsers only load games like this from a web server.
 
-There is no build step. GitHub Pages serves `main` exactly as it is, so a merge to `main` is a release. The one bundled file is `lib/vendor.js` (three.js and cannon-es). Rebuild it with `npm run vendor` after updating either one.
+There is no build step. GitHub Pages serves `main` exactly as it is, so a merge to `main` is a release. The one bundled file is `lib/vendor.js` (three.js with its glTF loader, and cannon-es). Rebuild it with `npm run vendor` after updating either one.
 
 ## Modes
 
@@ -26,7 +26,7 @@ There is no build step. GitHub Pages serves `main` exactly as it is, so a merge 
 - **Player v Player.** Two coaches share one screen. Secret pitches get a look-away prompt.
 - **CPU v CPU.** Watch.
 
-Matches are played in the home club's park. Every club has three lineups from the Teams book.
+Matches are played in a 3D model of the home club's park, filled with its own supporters, who cheer when things happen. Options can switch to the painted boards, which are lighter on old phones. The painted board also stands in if a park fails to load. Every club has three lineups from the Teams book.
 
 ## Controls
 
@@ -53,12 +53,13 @@ Not in yet: Legends, park fixtures and special balls, hit and run, fatigue, and 
 |---|---|
 | `src/engine` | Headless rules engine and CPU coach. No graphics. |
 | `src/data/teams.js` | Clubs, rosters, lineups, skills, gear |
-| `src/render` | Table, stadium projection, miniatures, dice, diagrams |
+| `src/render` | Table, 3D parks (`park3d.js`), painted boards, miniatures, dice, diagrams |
 | `src/director.js` | Turns engine events into cameras, motion and sound |
 | `src/ui` | Scoreboard, coach controls, tutorial |
-| `assets` | Images, sounds and fonts |
+| `assets` | Images, sounds, fonts, and the 3D parks in `assets/stadiums-3d` |
 | `lib/vendor.js` | Bundled three.js and cannon-es, built from `tools/vendor.js` |
 | `tools/sim.mjs` | Plays headless CPU games and checks the rules hold (`npm run sim`) |
-| `tools/build_assets.py` | Rebuilds the web images from the original art zips |
+| `tools/build_assets.py` | Rebuilds the web images from the original art zips. It does not make the 3D parks |
+| `docs/STADIUM_3D_HANDOFF.md` | How the 3D parks are built and wired in |
 
 Sound sources and licences are in [CREDITS.md](CREDITS.md).
