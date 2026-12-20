@@ -123,7 +123,7 @@ export class HumanCoach {
     return out;
   }
   field(q, g) {
-    const { st } = q, plan = planField(g, st), d = this.dir; this.s.blurTo = 0.15; this.s.to(Stage.aim(0, 16, 49, 57, 0, 0), 0.45); this.hud.rollHide(); this.s.clearDice();
+    const { st } = q, plan = planField(g, st), d = this.dir; this.s.blurTo = 0.15; this.s.to(Stage.aim(0, 17.6, 49, 57, 0, 0), 0.45); this.hud.rollHide(); this.s.clearDice();
     let ch = this.fieldChoices(g, st, plan); let only = this.gd?.only; const all = ch; if (only) ch = ch.filter((o) => only.kind === o.a.kind && (only.id == null || only.id === o.a.id) && (only.to == null || only.to === o.a.to) && (only.x == null || Math.hypot(o.a.x - only.x, o.a.y - only.y) < 0.6));
     if (only && !ch.length) { ch = all; only = null; this.gd = null; }
     const T = g.moving(); let sel = null;

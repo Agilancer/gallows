@@ -1,2 +1,56 @@
-# gallows
-Gallows Diamond
+# Gallows Diamond
+
+Fantasy baseball on a tabletop. Twelve clubs, ten fielders a side, three innings, real inches, and two brass bells for when the argument turns physical.
+
+This is the video game version of the tabletop rules. It plays the same game you would play with miniatures, a tape measure and a handful of D6, so the tutorial teaches both.
+
+## Play it
+
+```
+npm install
+npm run dev
+```
+
+Then open http://localhost:5188. `npm run build` writes a static site to `dist/` that runs from any static web host.
+
+## Modes
+
+- **Learn to play.** Eight lessons with scripted dice. Each step also says what to do at a real table.
+- **Player v CPU.** Pick both clubs, then coach the visitor or the home side.
+- **Player v Player.** Two coaches share one screen. Secret pitches get a look-away prompt.
+- **CPU v CPU.** Watch.
+
+Matches are played in the home club's park. Every club has three lineups from the Teams book.
+
+## Controls
+
+| Input | Does |
+|---|---|
+| Click or tap | Choose an action, a fielder, or a spot on the field |
+| Left and right arrows | Aim a swing |
+| 1, 2, 3 | Pick or guess a pitch |
+| Hold Space | Fast forward |
+| Right-drag, scroll, double-click | Turn the table, zoom, reset the view |
+| Esc | Pause and options |
+
+By default your skills and club rules fire when they help. Options can make the game ask every time.
+
+## What is in, and what is not
+
+In: the full match rules, all 12 clubs and their rules, skills, gear, shifts, the pitch duel, drift, forces, tags, brawls, armor, injuries, bells, the debtor, optional steals and the shootout.
+
+Not in yet: Legends, park fixtures and special balls, hit and run, fatigue, and league or cup play.
+
+## Layout
+
+| Path | Holds |
+|---|---|
+| `src/engine` | Headless rules engine and CPU coach. No graphics. |
+| `src/data/teams.js` | Clubs, rosters, lineups, skills, gear |
+| `src/render` | Table, stadium projection, miniatures, dice, diagrams |
+| `src/director.js` | Turns engine events into cameras, motion and sound |
+| `src/ui` | Scoreboard, coach controls, tutorial |
+| `tools/sim.mjs` | Plays headless CPU games and checks the rules hold (`npm run sim`) |
+| `tools/build_assets.py` | Rebuilds the web images from the original art zips |
+
+Sound sources and licences are in [CREDITS.md](CREDITS.md).

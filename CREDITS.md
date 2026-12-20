@@ -41,4 +41,4 @@ Miniature taps, crowd stomps and interface clicks are synthesized in `src/audio.
 
 ## Software
 
-[three.js](https://threejs.org) (MIT), [cannon-es](https://github.com/pmndrs/cannon-es) (MIT), [Vite](https://vite.dev) (MIT). Fonts: see `index.html`.
+[three.js](https://threejs.org) (MIT), [cannon-es](https://github.com/pmndrs/cannon-es) (MIT), [Vite](https://vite.dev) (MIT). Fonts: Anton, Carlito and Gelasio (SIL Open Font License), bundled through [Fontsource](https://fontsource.org).
