@@ -17,6 +17,8 @@ const QUIPS = {
   out: ['"A short career at that base."', '"He will walk back the long way."'],
 };
 
+const DICE_REST = { contact: { x: 3.9, y: -0.1 }, drift: { x: 3.9, y: -0.1 }, distance: { x: 4.6, y: 1.2 } }; // distance is read from the high camera
+
 export class Director {
   constructor(stage, hud) { this.s = stage; this.hud = hud; this.d = new Diagrams(stage); this.minis = new Map(); this.ballMode = 'loose'; this.ballAt = new THREE.Vector3(0, 0.45, -8.5); stage.updaters.add(() => this.tickBall()); }
   get speed() { return this.s.speed; }
@@ -29,7 +31,7 @@ export class Director {
     game.teams.forEach((t, side) => t.players.forEach((p) => this.toDugout(p, side, true)));
     this.s.cut(this.overview()); this.idle();
   }
-  reset() { for (const m of this.minis.values()) m.dispose(); this.minis.clear(); this.d.clear(); this.s.clearDice(); this.s.dimTo = 1; this.s.boost = 1; this.s.blurTo = 1; this.s.nearClear = 0.5; this.ballMode = 'loose'; this.s.trail.on = false; this.s.tweens.clear(); this.s.follow = null; this.hud.letterbox(false); }
+  reset() { for (const m of this.minis.values()) m.dispose(); this.minis.clear(); this.d.clear(); this.s.clearDice(true); this.s.dimTo = 1; this.s.boost = 1; this.s.blurTo = 1; this.s.nearClear = 0.5; this.ballMode = 'loose'; this.s.trail.on = false; this.s.tweens.clear(); this.s.follow = null; this.hud.letterbox(false); }
   mini(p, side) {
     let m = this.minis.get(p.id); if (m) return m;
     side ??= this.g.sideOf(p); m = new Mini(this.s, p, this.g.teams[side].club.colors[side === 0 ? 0 : 0]); m.side = side; m.ring.material.color.set(side === 0 ? '#e8e2d0' : '#d9a03f'); this.minis.set(p.id, m); return m;
@@ -78,10 +80,12 @@ export class Director {
     if (this.brawl && this.s.nearClear > 0.8) { const b = this.brawl; c = { x: (b.a.x + b.b.x) / 2 + (b.a.down || b.b.down ? 0 : 0.2), y: Math.min(b.a.y, b.b.y) - 2.7 }; sc = 0.78; }
     if (q.kind === 'distance') { c = { x: 3.2, y: 4.2 }; }
     if (q.kind === 'drift') { c = { x: -3, y: 4 }; sc = 1.7; }
+    // at-bat dice tumble across the field, then rest to the right of the catcher, clear of the fielders and the aim
+    const rest = DICE_REST[q.kind];
     audio.play('dice', { vol: 0.9 });
     const dark = new THREE.Color(cl[0]).getHSL({}).l < 0.62, injury = q.kind === 'injury';
     this.hud.rollStart(q, g);
-    await this.s.rollDice(q.dice, { drift, color: drift ? '#f1e6cd' : injury ? '#1a1412' : q.kind === 'distance' ? '#f1e6cd' : cl[0], pip: drift || q.kind === 'distance' ? '#2a1c12' : injury ? '#e2573f' : dark ? '#fbf1da' : '#1d1510', center: c, scale: sc, dir: q.side === 1 ? -1 : 1, onHit: () => audio.tap(0.16) });
+    await this.s.rollDice(q.dice, { drift, color: drift ? '#f1e6cd' : injury ? '#1a1412' : q.kind === 'distance' ? '#f1e6cd' : cl[0], pip: drift || q.kind === 'distance' ? '#2a1c12' : injury ? '#e2573f' : dark ? '#fbf1da' : '#1d1510', center: c, rest, scale: sc, dir: q.side === 1 ? -1 : 1, onHit: () => audio.tap(0.16) });
     this.hud.rollEnd(q, g); if (q.tn) audio.click(); await this.s.wait(q.tn || q.kind === 'contact' ? 0.95 : 0.7);
   }
 
