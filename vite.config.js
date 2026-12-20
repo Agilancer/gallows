@@ -1,2 +1,3 @@
 import { defineConfig } from 'vite';
-export default defineConfig({ base: './', build: { chunkSizeWarningLimit: 1200 }, server: { port: 5188 } });
+// There is no build step: GitHub Pages serves this repo as it is. Vite is only the local server.
+export default defineConfig({ publicDir: false, server: { port: 5188 } });

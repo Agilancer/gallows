@@ -3,14 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#142023">
 <title>Gallows Diamond</title>
 <meta name="description" content="Fantasy baseball on a tabletop. Twelve clubs, ten fielders, one very bad idea.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 1 31 16 16 31 1 16Z' fill='%239b3028' stroke='%23f7f1df' stroke-width='2'/%3E%3Ctext x='16' y='22' font-family='Impact' font-size='17' fill='%23f7f1df' text-anchor='middle'%3EG%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="src/style.css">
+<link rel="modulepreload" href="lib/vendor.js">
 </head>
 <body>
 <canvas id="stage" aria-label="Gallows Diamond table"></canvas>
 <div id="hud"></div>
-<main id="screen"></main>
-<script type="module" src="/src/main.js"></script>
+<main id="screen"><div class="loading" id="boot"><div class="ball"></div><h2>Gallows Diamond</h2><p role="status">Setting the table</p></div></main>
+<script>
+// If the game cannot start, say why instead of leaving a blank page. The first menu replaces #boot, which ends this.
+(function () {
+  var boot = document.getElementById('boot'), msg = boot.querySelector('p');
+  function fail() {
+    if (!boot.isConnected) return;
+    var gl = null; try { gl = document.createElement('canvas').getContext('webgl2'); } catch (e) { /* none */ }
+    msg.textContent = location.protocol === 'file:' ? 'This page has to come from a web server. Play it at https://agilancer.github.io/gallows/'
+      : !gl ? 'This browser has 3D graphics (WebGL 2) turned off, and the table needs it.'
+      : 'The game did not load. Check your connection, then reload the page.';
+  }
+  addEventListener('error', fail, true); addEventListener('unhandledrejection', fail);
+})();
+</script>
+<script type="module" src="src/main.js"></script>
 </body>
 </html>

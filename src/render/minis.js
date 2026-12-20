@@ -1,5 +1,5 @@
 // Painted miniatures: camera-facing sprites on a round base, with squash, sway and hops.
-import * as THREE from 'three';
+import * as THREE from '../../lib/vendor.js';
 import { V, ease, radial } from './stage.js';
 
 export const BASE = 2.05; // inches across the base

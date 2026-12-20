@@ -6,12 +6,18 @@ This is the video game version of the tabletop rules. It plays the same game you
 
 ## Play it
 
+**https://agilancer.github.io/gallows/** in any current browser, on a computer, tablet or phone.
+
+To run it on your own machine:
+
 ```
 npm install
 npm run dev
 ```
 
-Then open http://localhost:5188. `npm run build` writes a static site to `dist/` that runs from any static web host.
+Then open http://localhost:5188. Opening `index.html` by double-clicking it does not work, because browsers only load games like this from a web server.
+
+There is no build step. GitHub Pages serves `main` exactly as it is, so a merge to `main` is a release. The one bundled file is `lib/vendor.js` (three.js and cannon-es). Rebuild it with `npm run vendor` after updating either one.
 
 ## Modes
 
@@ -50,6 +56,8 @@ Not in yet: Legends, park fixtures and special balls, hit and run, fatigue, and 
 | `src/render` | Table, stadium projection, miniatures, dice, diagrams |
 | `src/director.js` | Turns engine events into cameras, motion and sound |
 | `src/ui` | Scoreboard, coach controls, tutorial |
+| `assets` | Images, sounds and fonts |
+| `lib/vendor.js` | Bundled three.js and cannon-es, built from `tools/vendor.js` |
 | `tools/sim.mjs` | Plays headless CPU games and checks the rules hold (`npm run sim`) |
 | `tools/build_assets.py` | Rebuilds the web images from the original art zips |
 

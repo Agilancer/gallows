@@ -61,7 +61,7 @@ export class Hud {
   revealHide() { this.reveals.hidden = true; }
 
   // ---- prompt panel -----------------------------------------------------------------
-  panel({ who, title, text, body, color }) { this.panelBox.hidden = false; this.panelBox.style.setProperty('--c', color || '#9b3028'); this.panelBox.replaceChildren(h('header', {}, who ? h('span', { class: 'who' }, who) : '', h('h2', {}, title)), text ? h('p', { class: 'txt' }, text) : '', body || ''); this.panelBox.classList.remove('in'); void this.panelBox.offsetWidth; this.panelBox.classList.add('in'); this.onPanel?.(this.panelBox.offsetHeight); }
-  panelHide() { this.onPanel?.(0); this.panelBox.hidden = true; this.panelBox.replaceChildren(); }
+  panel({ who, title, text, body, color }) { this.panelBox.hidden = false; this.panelBox.style.setProperty('--c', color || '#9b3028'); this.panelBox.replaceChildren(h('header', {}, who ? h('span', { class: 'who' }, who) : '', h('h2', {}, title)), text ? h('p', { class: 'txt' }, text) : '', body || ''); this.panelBox.classList.remove('in'); void this.panelBox.offsetWidth; this.panelBox.classList.add('in'); this.onPanel?.(this.panelBox); }
+  panelHide() { this.onPanel?.(null); this.panelBox.hidden = true; this.panelBox.replaceChildren(); }
   matchEnd() {}
 }

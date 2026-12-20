@@ -1,5 +1,3 @@
-import '@fontsource/anton'; import '@fontsource/carlito/400.css'; import '@fontsource/carlito/700.css'; import '@fontsource/gelasio/400-italic.css';
-import './style.css';
 import { Stage } from './render/stage.js';
 import { spriteUrl, loadManifest } from './render/minis.js';
 import { Director } from './director.js';
@@ -10,17 +8,19 @@ import { CpuCoach } from './engine/ai.js';
 import { AbortGame, Game } from './engine/game.js';
 import { CLUBS, CLUB_BY_KEY, GEAR, SKILLS, buildTeam } from './data/teams.js';
 import { audio } from './audio.js';
+import { store } from './store.js';
 
 const $ = (s) => document.querySelector(s), screen = $('#screen'), P = new URLSearchParams(location.search);
-const set = { skills: localStorage.gdSkills ?? 'auto', speed: +(localStorage.gdSpeed || 1) };
+const set = { skills: store.gdSkills ?? 'auto', speed: +(store.gdSpeed || 1) };
 
 class App {
   constructor() {
     this.hud = new Hud($('#hud')); this.stage = new Stage($('#stage')); this.dir = new Director(this.stage, this.hud); this.hud.speed = () => this.stage.speed; this.tutor = new Tutor(this);
-    this.hud.onPanel = (px) => { this.stage.lift.ty = innerWidth < 760 ? px * 0.4 : px * 0.5; };
+    this.hud.onPanel = (el) => this.stage.makeRoom(el);
     this.pick = { mode: 'cpu', v: 'bellford-lances', vl: 'A', h: 'mudbank-union', hl: 'A', me: 0, steals: false, shootout: true };
     this.hud.matchEnd = (w, g) => this.matchEnd(w, g); this.setSpeed(set.speed); this.bind();
-    addEventListener('pointerdown', () => audio.init(), { once: true }); addEventListener('keydown', () => audio.init(), { once: true });
+    // iPhone only lets sound start from a finished tap, and stops it again after a call or an app switch, so every input may wake it
+    for (const e of ['pointerdown', 'touchend', 'click', 'keydown']) addEventListener(e, () => audio.init(), { capture: true, passive: true });
   }
   async boot() {
     this.fields = await (await fetch('assets/stadiums/fields.json')).json(); await loadManifest(); await document.fonts.load('54px Anton', '−0°"');
@@ -28,7 +28,7 @@ class App {
     if (P.has('mode')) { Object.assign(this.pick, { mode: P.get('mode'), v: P.get('v') || this.pick.v, h: P.get('h') || this.pick.h, vl: P.get('vl') || 'A', hl: P.get('hl') || 'A' }); if (P.has('speed')) this.setSpeed(+P.get('speed')); return this.start(); }
     this.menu();
   }
-  setSpeed(v) { this.stage.speed = v; set.speed = v; localStorage.gdSpeed = v; this.tools(); }
+  setSpeed(v) { this.stage.speed = v; set.speed = v; store.gdSpeed = v; this.tools(); }
   tools() {
     const b = (t, label, fn, on) => h('button', { class: on ? 'on' : '', title: label, 'aria-label': label, onclick: fn }, t);
     this.hud.tools.replaceChildren(h('div', { class: 'grp', role: 'group', 'aria-label': 'Game speed' }, [1, 2, 4].map((n) => b(`${n}×`, `Speed ${n}`, () => this.setSpeed(n), this.stage.speed === n))), b('Rules', 'Quick rules', () => this.rules()), b('Menu', 'Pause menu', () => this.pause()));
@@ -49,7 +49,7 @@ class App {
   modal(title, body) { this.closeModal(); this.back = document.activeElement; this.stage.paused = !!this.game; const x = h('button', { class: 'ghost', onclick: () => this.closeModal() }, 'Close'); document.body.append(h('div', { class: 'modal', onclick: (e) => { if (e.target.classList.contains('modal')) this.closeModal(); } }, h('section', { role: 'dialog', 'aria-label': title }, h('header', {}, h('h2', {}, title), x), body))); x.focus(); }
 
   // ---- menus -----------------------------------------------------------------
-  quit() { if (this.game) this.game.aborted = true; this.game = null; this.tutor.cancel?.(); this.stage.lift.ty = 0; this.closeModal(); this.human?.forEach((c) => c.cleanup()); this.dir.tutor = null; this.tutor.box.hidden = true; this.dir.reset(); this.dir.g = null; this.hud.show(false); document.querySelector('.endcard')?.remove(); }
+  quit() { if (this.game) this.game.aborted = true; this.game = null; this.tutor.cancel?.(); this.stage.makeRoom(); this.closeModal(); this.human?.forEach((c) => c.cleanup()); this.dir.tutor = null; this.tutor.box.hidden = true; this.dir.reset(); this.dir.g = null; this.hud.show(false); document.querySelector('.endcard')?.remove(); }
   menu() {
     this.quit(); document.body.className = 'title';
     const item = (t, s, fn, cls = '') => h('button', { class: `mi ${cls}`, onclick: fn }, h('b', {}, t), h('span', {}, s));
@@ -57,13 +57,13 @@ class App {
       h('nav', {}, item('Learn to play', 'Eight lessons, for the screen or a real table', () => this.lessons(), 'first'), item('Player v CPU', 'You against the house', () => this.setup('cpu')), item('Player v Player', 'Two coaches, one screen', () => this.setup('pvp')), item('CPU v CPU', 'Pour a drink and watch', () => this.setup('watch'))),
       h('div', { class: 'foot' }, h('button', { class: 'ghost', onclick: () => this.rules() }, 'Quick rules'), h('button', { class: 'ghost', onclick: () => this.options() }, 'Options')), h('p', { class: 'quote' }, '“The umpire has called for a new ball. The old one has asked for a priest.”'))));
   }
-  lessons() { document.body.className = 'sheet'; let done = {}; try { done = JSON.parse(localStorage.gdLessons || '{}'); } catch { /* fresh start */ } this.show(h('div', { class: 'page' }, this.head('Learn to play', 'Each lesson uses real dice rolls on the real board. The notes marked "At the table" tell you how to do the same thing with miniatures.'), h('ol', { class: 'lessons' }, LESSONS.map((l, i) => h('li', {}, h('button', { onclick: () => this.lesson(i) }, h('i', {}, i + 1), h('b', {}, l.name), h('span', {}, done[i] ? 'Done' : `Rulebook ${l.page}`))))))); }
+  lessons() { document.body.className = 'sheet'; let done = {}; try { done = JSON.parse(store.gdLessons || '{}'); } catch { /* fresh start */ } this.show(h('div', { class: 'page' }, this.head('Learn to play', 'Each lesson uses real dice rolls on the real board. The notes marked "At the table" tell you how to do the same thing with miniatures.'), h('ol', { class: 'lessons' }, LESSONS.map((l, i) => h('li', {}, h('button', { onclick: () => this.lesson(i) }, h('i', {}, i + 1), h('b', {}, l.name), h('span', {}, done[i] ? 'Done' : `Rulebook ${l.page}`))))))); }
   head(t, s) { return h('header', { class: 'ph' }, h('button', { class: 'ghost', onclick: () => this.menu() }, 'Back'), h('div', {}, h('h1', {}, t), h('p', {}, s))); }
   async lesson(i) {
     await this.load(LESSONS[i].name); document.body.className = 'play'; this.human = null;
     const run = this.tutor.run(i); this.tutorReady = () => { screen.hidden = true; document.body.className = 'play'; };
     try { await run; } catch (e) { if (e instanceof AbortGame || e.message === 'tutorial closed') return; throw e; }
-    if (!this.game) return; let d = {}; try { d = JSON.parse(localStorage.gdLessons || '{}'); } catch { /* ignore */ } d[i] = 1; localStorage.gdLessons = JSON.stringify(d);
+    if (!this.game) return; let d = {}; try { d = JSON.parse(store.gdLessons || '{}'); } catch { /* ignore */ } d[i] = 1; store.gdLessons = JSON.stringify(d);
     if (LESSONS[i + 1]) { this.quit(); this.lesson(i + 1); } else this.menu();
   }
   async load(t) { document.body.className = 'sheet'; this.show(h('div', { class: 'loading' }, h('div', { class: 'ball' }), h('h2', {}, t), h('p', {}, 'Setting out the miniatures'))); await new Promise((r) => setTimeout(r, 60)); }
@@ -101,7 +101,7 @@ class App {
   options() { this.modal('Options', this.optionBody()); }
   optionBody() {
     const sl = (k, t) => h('label', {}, t, h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: audio.vol[k], oninput: (e) => audio.setVol(k, +e.target.value) }));
-    return h('div', { class: 'optl' }, sl('sfx', 'Bats, dice and fists'), sl('crowd', 'Crowd and organ'), h('label', {}, 'Skills and club rules', h('select', { onchange: (e) => { set.skills = e.target.value; localStorage.gdSkills = set.skills; } }, [['auto', 'Use them for me when they help'], ['ask', 'Ask me every time']].map(([v, t]) => h('option', { value: v, selected: set.skills === v }, t)))), h('p', { class: 'note' }, 'Hold Space to fast forward. Right-drag to turn the table, scroll to zoom, double-click to reset the view.'));
+    return h('div', { class: 'optl' }, sl('sfx', 'Bats, dice and fists'), sl('crowd', 'Crowd and organ'), h('label', {}, 'Skills and club rules', h('select', { onchange: (e) => { set.skills = e.target.value; store.gdSkills = set.skills; } }, [['auto', 'Use them for me when they help'], ['ask', 'Ask me every time']].map(([v, t]) => h('option', { value: v, selected: set.skills === v }, t)))), h('p', { class: 'note' }, 'Hold Space to fast forward. Right-drag to turn the table, scroll to zoom, double-click to reset the view.'));
   }
   rules() {
     const T = (head, rows) => h('table', {}, h('tr', {}, head.map((x) => h('th', {}, x))), rows.map((r) => h('tr', {}, r.map((x) => h('td', {}, x))))), S = (t, ...b) => h('section', {}, h('h3', {}, t), ...b);

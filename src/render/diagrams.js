@@ -1,5 +1,5 @@
 // 3D rules diagrams laid over the board: the spray fan, tape measure, reach rings, throw bands.
-import * as THREE from 'three';
+import * as THREE from '../../lib/vendor.js';
 import { V, ease } from './stage.js';
 
 const texts = new Map();
