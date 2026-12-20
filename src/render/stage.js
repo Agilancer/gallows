@@ -1,9 +1,7 @@
 // The 3D table: renderer, camera rig, tween clock, stadium projection, dice, ball, particles.
 // World units are rulebook inches. Field (x, y) maps to three.js (x, 0, -y).
-import * as THREE from 'three';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import * as CANNON from 'cannon-es';
+import * as THREE from '../../lib/vendor.js';
+import { RoomEnvironment, RoundedBoxGeometry, CANNON } from '../../lib/vendor.js';
 
 export const V = (x, y, h = 0) => new THREE.Vector3(x, h, -y);
 export const ease = {
@@ -11,6 +9,7 @@ export const ease = {
   back: (t) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2,
 };
 const F = 1550, W = 1536, H = 1024;
+const SHORT = matchMedia('(max-height: 520px) and (orientation: landscape)'); // a phone held sideways, same query as style.css
 
 function solve(A, b) {
   const n = b.length;
@@ -78,7 +77,7 @@ export class Stage {
     this.time = 0; this.speed = 1; this.boost = 1; this.tweens = new Set(); this.updaters = new Set(); this.cheer = 0; this.dim = 1; this.dimTo = 1;
     this.shot = { pos: V(0, -30, 34), look: V(0, 13), fov: 36.5 }; this.from = null; this.shakeAmt = 0; this.orbit = { yaw: 0, pitch: 0, zoom: 1 }; this.follow = null;
     this.buildTable(); this.buildPost(); this.buildParticles(); this.buildBall();
-    addEventListener('resize', () => this.resize()); this.resize();
+    this.lift = { x: 0, y: 0, tx: 0, ty: 0 }; addEventListener('resize', () => { this.resize(); if (this.room) this.makeRoom(...this.room); }); this.resize();
     this.last = performance.now();
     const loop = () => { this.tick(); if (document.hidden) setTimeout(loop, 33); else requestAnimationFrame(loop); };
     document.addEventListener('visibilitychange', () => { this.last = performance.now(); });
@@ -200,11 +199,16 @@ export class Stage {
     s.theta += o.yaw + Math.sin(t * 0.21) * 0.006; s.phi = Math.max(0.12, Math.min(1.45, s.phi + o.pitch + Math.sin(t * 0.27) * 0.003)); s.radius *= o.zoom;
     const narrow = Math.max(1, 1.42 / c.aspect); s.radius *= narrow;
     // slide the picture clear of open panels, and pull back a little so nothing is lost off the top
-    const L = this.lift ||= { x: 0, y: 0, tx: 0, ty: 0 }, lk = 1 - Math.exp(-dt * 7); L.x += (L.tx - L.x) * lk; L.y += (L.ty - L.y) * lk; s.radius *= 1 + Math.abs(L.y) / innerHeight * 0.9 + Math.abs(L.x) / innerWidth * 0.7;
+    const L = this.lift, lk = 1 - Math.exp(-dt * 7); L.x += (L.tx - L.x) * lk; L.y += (L.ty - L.y) * lk; s.radius *= 1 + Math.abs(L.y) / innerHeight * 0.9 + Math.abs(L.x) / innerWidth * 0.7;
     if (Math.abs(L.x) + Math.abs(L.y) > 0.5) c.setViewOffset(innerWidth, innerHeight, L.x, L.y, innerWidth, innerHeight); else if (c.view?.enabled) c.clearViewOffset();
     c.position.copy(this.shot.look).add(off.setFromSpherical(s)); this.shakeAmt *= Math.exp(-dt * 6);
     if (this.shakeAmt > 0.003) c.position.add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(this.shakeAmt * 2));
     c.lookAt(this.shot.look); if (c.fov !== this.shot.fov) c.fov = this.shot.fov; c.updateProjectionMatrix(); c.updateMatrixWorld();
+  }
+  /** Slide the picture clear of an open panel: sideways when it sits on the right, up when it sits below. Call with nothing to center again. */
+  makeRoom(el, right = false) {
+    this.room = el ? [el, right] : null; const L = this.lift, side = el && (SHORT.matches || (right && innerWidth > 1180));
+    L.tx = side ? el.offsetWidth / 2 : 0; L.ty = el && !side ? el.offsetHeight * (!right && innerWidth < 760 ? 0.4 : 0.5) : 0;
   }
   project(v) { const p = v.clone().project(this.camera); return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight, z: p.z }; }
   pickGround(cx, cy) {

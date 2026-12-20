@@ -1,5 +1,5 @@
 // Turns engine events into table action: minis, dice, ball flight, cameras, crowd.
-import * as THREE from 'three';
+import * as THREE from '../lib/vendor.js';
 import { Stage, V, ease } from './render/stage.js';
 import { Mini, preloadTeam, loadManifest } from './render/minis.js';
 import { Diagrams, label } from './render/diagrams.js';

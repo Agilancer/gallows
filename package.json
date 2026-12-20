@@ -5,14 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview",
-    "sim": "node tools/sim.mjs"
+    "sim": "node tools/sim.mjs",
+    "vendor": "rolldown tools/vendor.js --file lib/vendor.js --format esm --minify --transform.target safari15,firefox110,chrome110"
   },
   "dependencies": {
-    "@fontsource/anton": "^5.3.1",
-    "@fontsource/carlito": "^5.3.1",
-    "@fontsource/gelasio": "^5.3.1",
     "cannon-es": "^0.20.0",
     "three": "^0.187.0"
   },

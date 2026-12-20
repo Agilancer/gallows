@@ -110,8 +110,8 @@ export class Tutor {
     const minus = (t) => (typeof t === 'string' ? t.replace(/(^|\s)-(\d)/g, '$1−$2') : t); text = minus(text); table = minus(table); 
     return new Promise((res, rej) => {
       const go = h('button', { class: 'go', onclick: () => done() }, btn); this.cancel = () => { this.box.hidden = true; removeEventListener('keydown', key); rej(new Error('tutorial closed')); };
-      const done = () => { removeEventListener('keydown', key); this.box.hidden = true; this.app.stage.lift.tx = 0; this.app.stage.lift.ty = 0; audio.click(); res(); }; const key = (e) => { if (e.key === 'Enter' && document.activeElement !== go) done(); };
-      this.box.hidden = false; this.box.replaceChildren(h('small', {}, `Lesson ${this.i + 1} of ${LESSONS.length}. ${LESSONS[this.i].name}`), h('h2', {}, title), h('div', { class: 'b' }, text), h('div', { class: 'tt' }, h('b', {}, 'At the table'), table, h('i', {}, `Rulebook ${LESSONS[this.i].page}`)), go); this.box.classList.remove('in'); void this.box.offsetWidth; this.box.classList.add('in'); const L = this.app.stage.lift; if (innerWidth > 1180) L.tx = 190; else L.ty = this.box.offsetHeight * 0.5; addEventListener('keydown', key); go.focus({ preventScroll: true });
+      const done = () => { removeEventListener('keydown', key); this.box.hidden = true; this.app.stage.makeRoom(); audio.click(); res(); }; const key = (e) => { if (e.key === 'Enter' && document.activeElement !== go) done(); };
+      this.box.hidden = false; this.box.replaceChildren(h('small', {}, `Lesson ${this.i + 1} of ${LESSONS.length}. ${LESSONS[this.i].name}`), h('h2', {}, title), h('div', { class: 'b' }, text), h('div', { class: 'tt' }, h('b', {}, 'At the table'), table, h('i', {}, `Rulebook ${LESSONS[this.i].page}`)), go); this.box.classList.remove('in'); void this.box.offsetWidth; this.box.classList.add('in'); this.box.scrollTop = 0; this.app.stage.makeRoom(this.box, true); addEventListener('keydown', key); go.focus({ preventScroll: true });
     });
   }
   lineup() { this.dir.placeDefense(60); this.dir.hold(); this.hud.update(this.g); }
@@ -131,6 +131,6 @@ export class Tutor {
         for (const q of L.pas || [L.queue]) { g.queue = [...q]; await g.playPA(); }
         await this.say('Lesson complete', LESSONS[i + 1] ? `Next up: ${LESSONS[i + 1].name.toLowerCase()}.` : 'That is the lot.', 'Try the same play with real dice before moving on.', 'Next lesson');
       }
-    } finally { this.app.stage.lift.tx = 0; this.dir.tutor = null; this.box.hidden = true; this.cancel = null; }
+    } finally { this.app.stage.makeRoom(); this.dir.tutor = null; this.box.hidden = true; this.cancel = null; }
   }
 }

@@ -2,20 +2,23 @@
 const FILES = ['bat1', 'bat2', 'bat3', 'homer', 'cheer1', 'cheer2', 'clap', 'ambience', 'boo1', 'boo2', 'glove1', 'glove2', 'dice1', 'dice2', 'dice3', 'punch1', 'punch2', 'punch3', 'blood1', 'blood2', 'crunch', 'bell', 'boxbell', 'organ', 'charge', 'whoosh', 'gasp1', 'gasp2'];
 const GROUP = { bat: ['bat1', 'bat2', 'bat3'], cheer: ['cheer1', 'cheer2'], boo: ['boo1', 'boo2'], glove: ['glove1', 'glove2'], dice: ['dice1', 'dice2', 'dice3'], punch: ['punch1', 'punch2', 'punch3'], blood: ['blood1', 'blood2'], gasp: ['gasp1', 'gasp2'] };
 
+import { store } from './store.js';
+
 class AudioDeck {
   constructor() {
     this.buf = {}; this.ready = false; this.live = new Set();
-    this.vol = { sfx: +(localStorage.gdSfx ?? 0.9), crowd: +(localStorage.gdCrowd ?? 0.7) };
+    this.vol = { sfx: +(store.gdSfx ?? 0.9), crowd: +(store.gdCrowd ?? 0.7) };
   }
   async init() {
-    if (this.ctx) { this.ctx.resume(); return; }
-    const c = this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (this.ctx) { if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); return; }
+    const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return; // no audio support: play on in silence
+    const c = this.ctx = new Ctx();
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.connect(c.destination);
     this.sfx = c.createGain(); this.crowd = c.createGain(); this.sfx.connect(comp); this.crowd.connect(comp); this.setVol();
     await Promise.all(FILES.map(async (f) => { try { const r = await fetch(`assets/audio/${f}.mp3`); this.buf[f] = await c.decodeAudioData(await r.arrayBuffer()); } catch (e) { console.warn('audio', f, e.message); } }));
     this.ready = true; this.startAmbience();
   }
-  setVol(k, v) { if (k) { this.vol[k] = v; localStorage[k === 'sfx' ? 'gdSfx' : 'gdCrowd'] = v; } if (this.sfx) { this.sfx.gain.value = this.vol.sfx; this.crowd.gain.value = this.vol.crowd; } }
+  setVol(k, v) { if (k) { this.vol[k] = v; store[k === 'sfx' ? 'gdSfx' : 'gdCrowd'] = v; } if (this.sfx) { this.sfx.gain.value = this.vol.sfx; this.crowd.gain.value = this.vol.crowd; } }
   startAmbience() {
     const b = this.buf.ambience; if (!b || this.amb) return; const c = this.ctx;
     // two overlapping copies hide the loop point

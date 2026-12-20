@@ -29,14 +29,14 @@ export class HumanCoach {
   pick(q, g, { title, text, options, cols }) {
     return new Promise((res) => {
       const ask = this.gd?.only, only = options.some((o) => !o.off && o.value === ask) ? ask : undefined; if (only !== undefined) options = options.map((o) => ({ ...o, star: o.value === only })); const btn = (o, i) => h('button', { class: `opt ${o.cls || ''} ${o.star ? 'star' : ''}`, disabled: o.off || (only !== undefined && o.value !== only), onclick: () => res(o.value), onmouseenter: () => o.hover?.(), onfocus: () => o.hover?.() }, h('b', {}, o.label), o.sub ? h('span', {}, o.sub) : '', o.key ? h('kbd', {}, o.key) : '', i >= 0 && o.star && only === undefined ? h('em', {}, 'Coach\'s pick') : '');
-      this.open(q, g, { title, text: this.gd?.text || text, body: h('div', { class: `opts ${cols ? `c${cols}` : ''}` }, options.map(btn)) });
+      this.open(q, g, { title, text: this.gd?.text || text, body: h('div', { class: `opts ${cols ? `c${cols}` : ''} ${cols === 3 ? 'three' : ''}` }, options.map(btn)) });
       const key = (e) => { const o = options.find((x) => x.key && x.key.toLowerCase() === e.key.toLowerCase()); if (o && !o.off && (only === undefined || o.value === only)) res(o.value); };
       addEventListener('keydown', key); const u = this.unbind; this.unbind = () => { removeEventListener('keydown', key); u?.(); };
     });
   }
   board(on) { const c = this.s.canvas, u = this.unbind; for (const k in on) c.addEventListener(k, on[k]); this.unbind = () => { for (const k in on) c.removeEventListener(k, on[k]); u?.(); }; }
   hitMini(e, list) {
-    let best = null, bz = 9; for (const p of list) { const m = this.dir.minis.get(p.id); if (!m) continue; const a = this.s.project(m.world), b = this.s.project(m.head(1)), H = Math.max(26, a.y - b.y), w = H * 0.36; if (e.clientX > a.x - w && e.clientX < a.x + w && e.clientY < a.y + H * 0.14 && e.clientY > b.y && a.z < bz) { bz = a.z; best = p; } } return best;
+    let best = null, bz = 9; for (const p of list) { const m = this.dir.minis.get(p.id); if (!m) continue; const a = this.s.project(m.world), b = this.s.project(m.head(1)), H = Math.max(e.pointerType === 'touch' ? 48 : 26, a.y - b.y), w = H * 0.36; if (e.clientX > a.x - w && e.clientX < a.x + w && e.clientY < a.y + H * 0.14 && e.clientY > b.y && a.z < bz) { bz = a.z; best = p; } } return best;
   }
 
   // ---- batting -------------------------------------------------------------------------
