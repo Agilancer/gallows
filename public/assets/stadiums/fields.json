@@ -1,0 +1,302 @@
+{
+ "bellford-lances": {
+  "name": "The Pennant Keep",
+  "w": 1536,
+  "h": 1024,
+  "home": [
+   763,
+   855
+  ],
+  "first": [
+   1092,
+   628
+  ],
+  "second": [
+   765,
+   469
+  ],
+  "third": [
+   433,
+   625
+  ],
+  "rubber": [
+   765,
+   629
+  ]
+ },
+ "mudbank-union": {
+  "name": "The Rattletrap",
+  "w": 1536,
+  "h": 1024,
+  "home": [
+   762,
+   854
+  ],
+  "first": [
+   1091,
+   628
+  ],
+  "second": [
+   765,
+   469
+  ],
+  "third": [
+   433,
+   625
+  ],
+  "rubber": [
+   765,
+   630
+  ]
+ },
+ "saltfen-suns": {
+  "name": "The Sunken Crown",
+  "w": 1536,
+  "h": 1024,
+  "home": [
+   763,
+   855
+  ],
+  "first": [
+   1092,
+   628
+  ],
+  "second": [
+   765,
+   467
+  ],
+  "third": [
+   433,
+   624
+  ],
+  "rubber": [
+   765,
+   628
+  ]
+ },
+ "kilnwick-miners": {
+  "name": "The Ninth Shaft",
+  "w": 1536,
+  "h": 1024,
+  "home": [
+   762,
+   855
+  ],
+  "first": [
+   1089,
+   634
+  ],
+  "second": [
+   765,
+   482
+  ],
+  "third": [
+   435,
+   631
+  ],
+  "rubber": [
+   765,
+   636
+  ]
+ },
+ "orchard-choir": {
+  "name": "Boughsong Park",
+  "w": 1536,
+  "h": 1024,
+  "home": [
+   763,
+   854
+  ],
+  "first": [
+   1091,
+   627
+  ],
+  "second": [
+   764,
+   468
+  ],
+  "third": [
+   433,
+   624
+  ],
+  "rubber": [
+   765,
+   629
+  ]
+ },
+ "cinder-parish": {
+  "name": "The Brimstone Bowl",
+  "w": 1536,
+  "h": 1024,
+  "home": [
+   763,
+   854
+  ],
+  "first": [
+   1092,
+   627
+  ],
+  "second": [
+   766,
+   470
+  ],
+  "third": [
+   433,
+   624
+  ],
+  "rubber": [
+   766,
+   629
+  ]
+ },
+ "ninefold-host": {
+  "name": "The Oathbreaker",
+  "w": 1536,
+  "h": 1024,
+  "home": [
+   762,
+   854
+  ],
+  "first": [
+   1090,
+   627
+  ],
+  "second": [
+   764,
+   473
+  ],
+  "third": [
+   432,
+   624
+  ],
+  "rubber": [
+   764,
+   628
+  ]
+ },
+ "pale-procession": {
+  "name": "Last Rites Field",
+  "w": 1536,
+  "h": 1024,
+  "home": [
+   762,
+   850
+  ],
+  "first": [
+   1085,
+   626
+  ],
+  "second": [
+   767,
+   473
+  ],
+  "third": [
+   442,
+   622
+  ],
+  "rubber": [
+   764,
+   628
+  ]
+ },
+ "velvet-court": {
+  "name": "The Scarlet Opera",
+  "w": 1536,
+  "h": 1024,
+  "home": [
+   762,
+   854
+  ],
+  "first": [
+   1092,
+   628
+  ],
+  "second": [
+   766,
+   472
+  ],
+  "third": [
+   432,
+   624
+  ],
+  "rubber": [
+   766,
+   630
+  ]
+ },
+ "inkport-razors": {
+  "name": "Razorwake Quay",
+  "w": 1536,
+  "h": 1024,
+  "home": [
+   762,
+   854
+  ],
+  "first": [
+   1077,
+   626
+  ],
+  "second": [
+   764,
+   472
+  ],
+  "third": [
+   442,
+   623
+  ],
+  "rubber": [
+   763,
+   630
+  ]
+ },
+ "crookhorn-herd": {
+  "name": "The Hornyard",
+  "w": 1536,
+  "h": 1024,
+  "home": [
+   762,
+   855
+  ],
+  "first": [
+   1090,
+   628
+  ],
+  "second": [
+   765,
+   469
+  ],
+  "third": [
+   433,
+   625
+  ],
+  "rubber": [
+   765,
+   629
+  ]
+ },
+ "belfry-works": {
+  "name": "The Brass Inning",
+  "w": 1536,
+  "h": 1024,
+  "home": [
+   762,
+   854
+  ],
+  "first": [
+   1091,
+   627
+  ],
+  "second": [
+   765,
+   468
+  ],
+  "third": [
+   432,
+   624
+  ],
+  "rubber": [
+   765,
+   628
+  ]
+ }
+}
