@@ -76,7 +76,7 @@ export class Stage {
     this.scene.add(key, key.target, new THREE.HemisphereLight('#bcd0ff', '#3a2414', 0.55)); key.target.position.set(0, 0, -14);
     this.time = 0; this.speed = 1; this.boost = 1; this.tweens = new Set(); this.updaters = new Set(); this.cheer = 0; this.dim = 1; this.dimTo = 1;
     this.shot = { pos: V(0, -30, 34), look: V(0, 13), fov: 36.5 }; this.from = null; this.shakeAmt = 0; this.orbit = { yaw: 0, pitch: 0, zoom: 1 }; this.follow = null;
-    this.buildTable(); this.buildPost(); this.buildParticles(); this.buildBall();
+    this.diceRoot = new THREE.Group(); this.scene.add(this.diceRoot); this.buildTable(); this.buildPost(); this.buildParticles(); this.buildBall();
     this.lift = { x: 0, y: 0, tx: 0, ty: 0 }; addEventListener('resize', () => { this.resize(); if (this.room) this.makeRoom(...this.room); }); this.resize();
     this.last = performance.now();
     const loop = () => { this.tick(); if (document.hidden) setTimeout(loop, 33); else requestAnimationFrame(loop); };
@@ -316,7 +316,7 @@ export class Stage {
     bodies.forEach((b, i) => { const q = new THREE.Quaternion(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w); let m = -2, u; for (const a of axes) { const y = new THREE.Vector3(a[0], a[1], a[2]).applyQuaternion(q).y; if (y > m) { m = y; u = a; } } if (m < 0.985 || b.position.y > 0.62) ok = false; ups[i] = u; for (let j = 0; j < i; j++) if (b.position.distanceTo(bodies[j].position) < 1.25) ok = false; });
     const ex = bodies.map((b) => b.position.x), ez = bodies.map((b) => b.position.z), spread = Math.max(Math.max(...ex) - Math.min(...ex), Math.max(...ez) - Math.min(...ez)); return { fr, ups, ok, spread, hits: [...new Set(hits)] };
   }
-  async rollDice(dice, { color = '#efe3c8', pip = '#2a1c12', drift = false, onHit, center, scale = 1.5, dir = 1, ordered = true } = {}) {
+  async rollDice(dice, { color = '#efe3c8', pip = '#2a1c12', drift = false, onHit, center, rest, scale = 1.5, dir = 1, ordered = true } = {}) {
     this.clearDice(); let s; for (let i = 0; i < 24; i++) { const q = this.simDice(dice.length); if (!s || (q.ok && !s.ok) || (q.ok === s.ok && q.spread < s.spread)) s = q; if (s.ok && s.spread < 1.1 + dice.length * 0.55) break; }
     const g = this.diceGroup = new THREE.Group(), axes = { 3: [1, 0, 0], 4: [-1, 0, 0], 1: [0, 1, 0], 6: [0, -1, 0], 2: [0, 0, 1], 5: [0, 0, -1] };
     const last = s.fr[s.fr.length - 1], mx = last.reduce((a, p) => a + p[0], 0) / dice.length, mz = last.reduce((a, p) => a + p[2], 0) / dice.length;
@@ -324,23 +324,27 @@ export class Stage {
     const off = new THREE.Vector3(mx * scale * dir, 0, mz * scale).applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw); g.position.set(center.x - off.x, 0.02, -center.y - off.z); g.scale.setScalar(scale);
     const mats = this.dieMats(color, pip, drift);
     const ds = dice.map((v, i) => { const o = new THREE.Group(), m = new THREE.Mesh(this.dieGeo(), mats); m.castShadow = true; m.receiveShadow = true; m.quaternion.setFromUnitVectors(new THREE.Vector3(...axes[v]), new THREE.Vector3(s.ups[i][0], s.ups[i][1], s.ups[i][2])); o.add(m); g.add(o); return o; });
-    this.scene.add(g); let hi = 0; const N = s.fr.length;
+    this.diceRoot.add(g); let hi = 0; const N = s.fr.length;
     const put = (f) => s.fr[f].forEach((p, i) => { ds[i].position.set(p[0] * dir, p[1], p[2]); const q = new THREE.Quaternion(p[3], p[4], p[5], p[6]); if (dir < 0) { q.y *= -1; q.z *= -1; } ds[i].quaternion.copy(q); });
     if (dir < 0) ds.forEach((o, i) => { const u = s.ups[i], m = o.children[0]; m.quaternion.setFromUnitVectors(new THREE.Vector3(...axes[dice[i]]), new THREE.Vector3(-u[0], u[1], u[2])); });
     await this.tween(N / 60 / 1.15, (k) => { const f = Math.min(N - 1, Math.floor(k * N)); put(f); while (hi < s.hits.length && s.hits[hi] <= f) { onHit?.(hi); const p = new THREE.Vector3(s.fr[f][0][0] * dir, 0, s.fr[f][0][2]).applyMatrix4(g.matrixWorld); if (hi < 4) this.dust(p.x, -p.z, 4); hi++; } }, ease.lin);
-    // pick the dice up, line them up and tilt every result to the lens
-    const eye = this.camera.position.clone().sub(g.position).normalize(), nrm = new THREE.Vector3(0, 1, 0).multiplyScalar(0.42).addScaledVector(eye, 0.78).normalize(), right = new THREE.Vector3(0, 1, 0).cross(eye).normalize();
+    // pick the dice up, line them up and tilt every result to the lens, at the rest spot if there is one
+    const spot = rest ? V(rest.x, rest.y, 0.02 + 1.15 * scale) : null, eye = this.camera.position.clone().sub(spot || g.position).normalize(), nrm = new THREE.Vector3(0, 1, 0).multiplyScalar(0.42).addScaledVector(eye, 0.78).normalize(), right = new THREE.Vector3(0, 1, 0).cross(eye).normalize();
     const T = new THREE.Vector3(0, 1, 0).addScaledVector(nrm, -nrm.y).normalize(), B = new THREE.Matrix4().makeBasis(nrm, T, new THREE.Vector3().crossVectors(nrm, T)), gi = g.quaternion.clone().invert();
-    const rowC = new THREE.Vector3(0, 0, 0); ds.forEach((o) => rowC.add(o.position)); rowC.multiplyScalar(1 / ds.length); rowC.y = 1.15;
+    const rowC = new THREE.Vector3(0, 0, 0); ds.forEach((o) => rowC.add(o.position)); rowC.multiplyScalar(1 / ds.length); rowC.y = 1.15; if (spot) g.worldToLocal(rowC.copy(spot));
     const r3 = right.clone().applyQuaternion(gi), slots = ordered ? ds : [...ds].sort((a, b) => a.position.dot(r3) - b.position.dot(r3));
     const plan = ds.map((o, i) => {
       const m = o.children[0], n = new THREE.Vector3(...axes[dice[i]]).applyQuaternion(m.quaternion), t = this.faceUpVec(dice[i]).applyQuaternion(m.quaternion), A = new THREE.Matrix4().makeBasis(n, t, new THREE.Vector3().crossVectors(n, t));
       const q1 = new THREE.Quaternion().setFromRotationMatrix(B.clone().multiply(A.transpose())).premultiply(gi), k = slots.indexOf(o) - (ds.length - 1) / 2; return { o, q0: o.quaternion.clone(), q1, p0: o.position.clone(), p1: rowC.clone().addScaledVector(r3, k * 1.22) };
     });
-    await this.tween(0.1, () => {}); await this.tween(0.26, (k) => { for (const a of plan) { a.o.quaternion.slerpQuaternions(a.q0, a.q1, k); a.o.position.lerpVectors(a.p0, a.p1, k); } }, ease.out);
+    await this.tween(0.1, () => {}); await this.tween(spot ? 0.42 : 0.26, (k) => { for (const a of plan) { a.o.quaternion.slerpQuaternions(a.q0, a.q1, k); a.o.position.lerpVectors(a.p0, a.p1, k); if (spot) a.o.position.y += Math.sin(k * Math.PI) * 0.9; } }, ease.out);
     return ds;
   }
   /** Direction of the painted top edge for a given face value on a box face. */
   faceUpVec(v) { return { 3: new THREE.Vector3(0, 1, 0), 4: new THREE.Vector3(0, 1, 0), 1: new THREE.Vector3(0, 0, -1), 6: new THREE.Vector3(0, 0, 1), 2: new THREE.Vector3(0, 1, 0), 5: new THREE.Vector3(0, 1, 0) }[v]; }
-  clearDice() { if (this.diceGroup) { const g = this.diceGroup; this.diceGroup = null; const s = g.scale.x; this.tween(0.18, (k) => g.scale.setScalar(Math.max(0.001, s * (1 - k)))).then(() => this.scene.remove(g)); } }
+  /** Sweep the dice off the table. Pass true when the game is ending: its animations are about to be cancelled, so a fade would never finish. */
+  clearDice(now) {
+    const g = this.diceGroup; this.diceGroup = null; if (now) { this.diceRoot.clear(); return; }
+    if (g) { const s = g.scale.x; this.tween(0.18, (k) => g.scale.setScalar(Math.max(0.001, s * (1 - k)))).then(() => this.diceRoot.remove(g)); }
+  }
 }
