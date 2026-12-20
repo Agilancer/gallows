@@ -28,7 +28,7 @@ export class HumanCoach {
   /** Buttons resolve the promise with their value. Keys map to the same list. */
   pick(q, g, { title, text, options, cols }) {
     return new Promise((res) => {
-      const ask = this.gd?.only, only = options.some((o) => !o.off && o.value === ask) ? ask : undefined, btn = (o, i) => h('button', { class: `opt ${o.cls || ''} ${o.star ? 'star' : ''}`, disabled: o.off || (only !== undefined && o.value !== only), onclick: () => res(o.value), onmouseenter: () => o.hover?.(), onfocus: () => o.hover?.() }, h('b', {}, o.label), o.sub ? h('span', {}, o.sub) : '', o.key ? h('kbd', {}, o.key) : '', i >= 0 && o.star ? h('em', {}, 'Coach\'s pick') : '');
+      const ask = this.gd?.only, only = options.some((o) => !o.off && o.value === ask) ? ask : undefined; if (only !== undefined) options = options.map((o) => ({ ...o, star: o.value === only })); const btn = (o, i) => h('button', { class: `opt ${o.cls || ''} ${o.star ? 'star' : ''}`, disabled: o.off || (only !== undefined && o.value !== only), onclick: () => res(o.value), onmouseenter: () => o.hover?.(), onfocus: () => o.hover?.() }, h('b', {}, o.label), o.sub ? h('span', {}, o.sub) : '', o.key ? h('kbd', {}, o.key) : '', i >= 0 && o.star && only === undefined ? h('em', {}, 'Coach\'s pick') : '');
       this.open(q, g, { title, text: this.gd?.text || text, body: h('div', { class: `opts ${cols ? `c${cols}` : ''}` }, options.map(btn)) });
       const key = (e) => { const o = options.find((x) => x.key && x.key.toLowerCase() === e.key.toLowerCase()); if (o && !o.off && (only === undefined || o.value === only)) res(o.value); };
       addEventListener('keydown', key); const u = this.unbind; this.unbind = () => { removeEventListener('keydown', key); u?.(); };
@@ -45,13 +45,15 @@ export class HumanCoach {
     const lock = this.gd?.only; let aim = lock ? 0 : 0, swing = 'Drive'; d.d.fan(aim);
     return new Promise((res) => {
       const val = h('output', { class: 'aimv' }, 'Aim 0°'), rng = h('input', { type: 'range', min: -35, max: 35, step: 5, value: 0, 'aria-label': 'Aim in degrees' }), sw = h('div', { class: 'opts c3' }), go = h('button', { class: 'go', onclick: () => res({ swing, aim }) }, 'Call the shot');
-      const sync = () => { rng.value = aim; val.textContent = `Aim ${sgn(aim)}°`; d.d.aimAt(aim); sw.replaceChildren(...Object.entries(SWINGS).map(([k, t]) => h('button', { class: `opt ${swing === k ? 'sel' : ''} ${lock && lock.swing === k && swing !== k ? 'star' : ''}`, 'aria-pressed': swing === k, onclick: () => { swing = k; audio.click(); sync(); } }, h('b', {}, k), h('span', {}, t[0]), h('small', {}, t[1])))); go.disabled = !!lock && (lock.swing !== swing || lock.aim !== aim); go.textContent = go.disabled ? `Set ${lock.swing} at ${sgn(lock.aim)}°` : 'Call the shot'; };
+      const sync = () => { rng.value = aim; val.textContent = `Aim ${sgn(aim)}°`; d.d.aimAt(aim); sw.replaceChildren(...Object.entries(SWINGS).map(([k, t]) => h('button', { class: `opt ${swing === k ? 'sel' : ''} ${lock && lock.swing === k && swing !== k ? 'star' : ''}`, 'aria-pressed': swing === k, onclick: () => { swing = k; audio.click(); sync(); } }, h('b', {}, k), h('span', {}, t[0]), h('small', {}, t[1])))); go.disabled = !!lock && (lock.swing !== swing || lock.aim !== aim); go.textContent = go.disabled ? `Set ${lock.swing} at ${sgn(lock.aim)}°` : 'Call the shot'; tip.textContent = go.disabled ? `You have ${swing} at ${sgn(aim)}°. This lesson needs ${lock.swing} at ${sgn(lock.aim)}°.` : ''; };
+      // in a lesson, a click near the target snaps to it
+      const near = (a) => set(lock && Math.abs(a - lock.aim) <= 9 ? lock.aim : a);
       const set = (a) => { aim = Math.max(-35, Math.min(35, Math.round(a / 5) * 5)) || 0; sync(); };
-      rng.oninput = () => set(+rng.value);
+      rng.oninput = () => set(+rng.value); const tip = h('span', { class: 'note' });
       const hint = h('button', { class: 'ghost', onclick: () => { const b = scoreSwings(g, q.batter, q.pitcher)[0]; swing = b.swing; aim = b.aim; sync(); } }, 'Ask the bench');
       const m = Math.sign(q.batter.B - q.pitcher.A);
-      this.open(q, g, { title: 'Call your shot', text: this.gd?.text || `Bat ${q.batter.B} against Arm ${q.pitcher.A} gives ${m ? sgn(m) : 'no change'}. Click the field or drag the slider to aim. Drift will move the ball up to 15° either way.`, body: h('div', { class: 'aimer' }, sw, h('div', { class: 'aimrow' }, h('button', { class: 'ghost', 'aria-label': 'Five degrees left', onclick: () => set(aim - 5) }, '−5°'), rng, h('button', { class: 'ghost', 'aria-label': 'Five degrees right', onclick: () => set(aim + 5) }, '+5°'), val), h('div', { class: 'row' }, lock ? '' : hint, go)) });
-      const at = (e) => { const p = this.s.pickGround(e.clientX, e.clientY); if (p && p.y > 0.5) set(Math.atan2(p.x, p.y) * 180 / Math.PI); }; let drag = false;
+      this.open(q, g, { title: 'Call your shot', text: this.gd?.text || `Bat ${q.batter.B} against Arm ${q.pitcher.A} gives ${m ? sgn(m) : 'no change'}. Click the field or drag the slider to aim. Drift will move the ball up to 15° either way.`, body: h('div', { class: 'aimer' }, sw, h('div', { class: 'aimrow' }, h('button', { class: 'ghost', 'aria-label': 'Five degrees left', onclick: () => set(aim - 5) }, '−5°'), rng, h('button', { class: 'ghost', 'aria-label': 'Five degrees right', onclick: () => set(aim + 5) }, '+5°'), val), h('div', { class: 'row' }, lock ? tip : hint, go)) });
+      const at = (e) => { const p = this.s.pickGround(e.clientX, e.clientY); if (p && p.y > 0.5) near(Math.atan2(p.x, p.y) * 180 / Math.PI); }; let drag = false;
       this.board({ pointerdown: (e) => { if (e.button === 0) { drag = true; at(e); } }, pointermove: (e) => { if (drag) at(e); }, pointerup: () => { drag = false; } });
       const key = (e) => { if (e.key === 'ArrowLeft') { e.preventDefault(); set(aim - 5); } if (e.key === 'ArrowRight') { e.preventDefault(); set(aim + 5); } if (e.key === 'Enter' && !go.disabled && document.activeElement?.tagName !== 'BUTTON') res({ swing, aim }); }; addEventListener('keydown', key); const u = this.unbind; this.unbind = () => { removeEventListener('keydown', key); u?.(); };
       sync();
@@ -66,7 +68,7 @@ export class HumanCoach {
   // ---- generic -----------------------------------------------------------------------------
   confirm(q, g) { return this.pick(q, g, { cols: 2, title: q.title, text: q.text, options: [{ label: q.yes || 'Use it', value: true, key: 'Y', star: q.suggest, cls: 'go' }, { label: q.no || 'Save it', value: false, key: 'N', star: !q.suggest }] }); }
   choice(q, g) { return this.pick(q, g, { title: q.title, text: q.text, options: q.options.map((o) => ({ ...o, star: o.value === q.suggest && q.key !== 'Portent' })) }); }
-  steal(q, g) { return this.pick(q, g, { title: 'Send a runner?', text: 'Once per half, before the first pitch.', options: [...q.options.map((o, i) => ({ label: `Steal ${BAG_NAME[o.base + 1]}`, sub: `${o.player.name}, sprint ${pct(g.sprintTN(o.player, true) / 6)}`, value: i })), { label: 'Stay put', value: null }] }); }
+  steal(q, g) { return this.pick(q, g, { title: 'Send a runner?', text: 'Once per half, before the first pitch.', options: [...q.options.map((o, i) => ({ label: `Steal ${BAG_NAME[o.base + 1]}`, sub: `${o.player.name}, sprint ${pct(o.player.S / 6)}`, value: i })), { label: 'Stay put', value: null }] }); }
   stealDefense(q, g) { return this.pick(q, g, { cols: 2, title: 'They are running', text: `${q.player.name} breaks for ${BAG_NAME[q.base + 1]}.`, options: [{ label: 'Cover', sub: 'Always a tag, but adds a ball', value: true }, { label: 'Pitch', sub: 'Tag only if the sprint fails', value: false }] }); }
   catch(q, g) {
     this.s.follow = null; this.s.blurTo = 0.2; this.dir.showReach(q.options, q.pt); this.dir.d.mark(q.pt); this.s.to(this.dir.focus(q.pt.x * 0.8, q.pt.y * 0.84, 24, 44), 0.5);
@@ -96,7 +98,7 @@ export class HumanCoach {
     });
   }
   freeMove(q, g) {
-    const m = this.dir.mini(q.player); m.hot = true; const G = this.dir.d.group('ui'), a = g.at(q.player); this.dir.d.circle(G, a, q.range, '#8fd3ff', 0.22);
+    const m = this.dir.mini(q.player); m.hot = true; const G = this.dir.d.group('ui'), a = g.at(q.player); this.dir.d.circle(G, a, q.range, '#8fd3ff', 0.22); this.hud.rollHide(); this.s.clearDice(); this.s.to(this.dir.focus(a.x, a.y, 19, 46), 0.5);
     return new Promise((res) => { this.open(q, g, { title: q.key, text: `${q.text} Click inside the ring.`, body: h('div', { class: 'row' }, h('button', { class: 'ghost', onclick: () => res(null) }, 'Skip')) }); this.board({ pointerdown: (e) => { const w = this.s.pickGround(e.clientX, e.clientY); if (w) res(clampFair(stepToward(a, w, q.range))); } }); });
   }
   fieldChoices(g, st, plan) {

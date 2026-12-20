@@ -78,7 +78,7 @@ export class Mini {
   async bounce(d = 0.22, s = 0.8) { await this.stage.tween(d, (k) => { this.squash = 1 + (s - 1) * Math.sin(k * Math.PI); }, ease.lin); this.squash = 1; }
   async jump(h = 2, d = 0.5) { await this.stage.tween(d * 0.2, (k) => { this.squash = 1 - 0.22 * k; }); await this.stage.tween(d * 0.8, (k) => { this.h = Math.sin(k * Math.PI) * h; this.squash = 1.08; }, ease.lin); this.h = 0; await this.bounce(0.2, 0.78); }
   async lunge(dx, dy, r = 1, d = 0.16) { const ax = this.x, ay = this.y, l = Math.hypot(dx, dy) || 1; await this.stage.tween(d, (k) => { const q = Math.sin(k * Math.PI); this.x = ax + dx / l * r * q; this.y = ay + dy / l * r * q; this.lean = (dx >= 0 ? 1 : -1) * q * 0.7; this.h = q * 0.3; }, ease.lin); this.x = ax; this.y = ay; this.lean = 0; this.h = 0; }
-  hit(c = '#fff') { this.mat.uniforms.tint.value.set(c); this.mat.uniforms.flash.value = 0.85; }
+  hit(c = '#fff', a = 0.5) { this.mat.uniforms.tint.value.set(c); this.mat.uniforms.flash.value = a; }
   async topple(dir = 1) { this.down = true; await this.stage.tween(0.55, (k, t) => { this.roll = -dir * 1.42 * k; this.h = Math.sin(t * Math.PI) * 1.5; }, ease.in); this.h = 0; this.stage.dust(this.x, this.y, 22); this.stage.shake(0.2); await this.stage.tween(0.2, (k) => { this.h = Math.sin(k * Math.PI) * 0.25; }, ease.lin); this.h = 0; }
   async rise() { const r = this.roll; this.down = false; await this.stage.tween(0.35, (k) => { this.roll = r * (1 - k); this.h = Math.sin(k * Math.PI) * 0.6; }); this.roll = 0; this.h = 0; }
   fade(to, d = 0.5) { const a = this.mat.uniforms.op.value; return this.stage.tween(d, (k) => { this.mat.uniforms.op.value = a + (to - a) * k; }); }

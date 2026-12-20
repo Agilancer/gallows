@@ -185,7 +185,7 @@ export class CpuCoach {
         const t = threats(g).find((o) => !g.standing.some((p) => same(g.at(p), BAG[o.bag])));
         return t ? clampFair(stepToward(g.at(q.player), BAG[t.bag], q.range)) : null;
       }
-      case 'steal': { const i = q.options.findIndex((o) => g.sprintTN(o.player, true) >= 4); return i >= 0 && rnd() < 0.5 ? i : null; }
+      case 'steal': { const i = q.options.findIndex((o) => o.player.S >= 4); return i >= 0 && rnd() < 0.5 ? i : null; }
       case 'stealDefense': return rnd() < 0.4;
       case 'confirm': return !!q.suggest;
       case 'choice': return q.suggest;

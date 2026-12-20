@@ -101,14 +101,15 @@ export class Game {
 
   // ---- checks -----------------------------------------------------------
   /** 2D6 + mods vs TN with bell reroll and an optional miss-by-one club rule. */
-  async check({ side, player, mods, tn, label, kind, rescue, target }) {
+  async check({ side, player, mods, tn, label, kind, rescue, target, noBell }) {
     mods = mods.filter((m) => m.v);
     const bonus = mods.reduce((s, m) => s + m.v, 0);
     let dice = this.d(2);
     let total = dice[0] + dice[1] + bonus;
     await this.fx('dice', { kind, side, player, dice: [...dice], mods, total, tn, ok: total >= tn, label, target });
+    const canRescue = () => total === tn - 1 && rescue && this.hasClub(side, rescue);
     const tryRescue = async () => {
-      if (total === tn - 1 && rescue && this.hasClub(side, rescue)) {
+      if (canRescue()) {
         const rule = this.teams[side].club.rule;
         if (await this.confirm(side, rescue, rule.name, `Missed by one. ${rule.text}`, true)) {
           this.useClub(side); total = tn;
@@ -116,21 +117,21 @@ export class Game {
         }
       }
     };
-    if (total < tn) await tryRescue();
-    if (total < tn && this.canBell(side)) {
+    // R18: permitted rerolls first, post-roll adjustments after.
+    if (total < tn && !noBell && this.canBell(side)) {
       const i = dice[0] <= dice[1] ? 0 : 1;
       const need = tn - bonus - dice[1 - i];
       const p = need > 6 ? 0 : need <= 1 ? 1 : (7 - need) / 6;
       if (p > 0 && await this.ask(side, { type: 'confirm', key: 'bell', title: 'Second wind', player,
-        text: `${label} failed, ${total} against ${tn}. Spend a bell to reroll the ${dice[i]}? ${Math.round(p * 100)}% to save it.`,
-        yes: 'Ring the bell', no: 'Let it go', suggest: p >= 0.33 })) {
+        text: `${label} failed, ${total} against ${tn}. Spend a bell to reroll the ${dice[i]}? ${Math.round(p * 100)}% to save it.${canRescue() ? ` ${this.teams[side].club.rule.name} can save it without a bell.` : ''}`,
+        yes: 'Ring the bell', no: 'Let it go', suggest: p >= 0.33 && !canRescue() })) {
         await this.spendBell(side, 'Second wind');
         dice[i] = this.d6();
         total = dice[0] + dice[1] + bonus;
         await this.fx('dice', { kind, side, player, dice: [...dice], reroll: i, mods, total, tn, ok: total >= tn, label: `${label} (reroll)`, target });
-        if (total < tn) await tryRescue();
       }
     }
+    if (total < tn) await tryRescue();
     return { ok: total >= tn, total, dice };
   }
 
@@ -156,13 +157,15 @@ export class Game {
     for (const t of this.teams) {
       t.usedHalf = {};
       for (const p of t.players) { p.usedHalf = {}; if (p.status === 'ko') p.status = 'ok'; }
-      this.restoreStarters(t);
+      this.refreshBench(t);
     }
     this.resetDefense();
   }
 
   async playHalf() {
     this.startHalf();
+    for (const s of [0, 1]) await this.restoreStarters(s);
+    this.resetDefense();
     await this.fx('halfStart');
     if (this.inning === this.options.innings && this.options.debtor !== false) {
       const t = this.offTeam;
@@ -186,14 +189,16 @@ export class Game {
   }
 
   // ---- replacements (R18) -----------------------------------------------
-  restoreStarters(t) {
-    // Recovered starters reclaim their own jersey's post and batting slot.
+  refreshBench(t) { t.bench = t.players.filter((p) => !p.post && p.status === 'ok' && !p.local); }
+  async restoreStarters(side) {
+    // A replacement stays until changed. The coach may swap a recovered starter back between halves.
+    const t = this.teams[side];
     for (const p of t.players) {
       if (p.status !== 'ok' || p.post || !POSTS.includes(p.jersey)) continue;
       const cur = t.players.find((q) => q.post === p.jersey);
-      if (cur) { p.post = cur.post; p.slot = cur.slot; cur.post = null; cur.slot = -1; t.order[p.slot] = p; }
+      if (cur && await this.confirm(side, 'recover', `${p.name} is back on their feet`, `Return them at ${p.jersey} in place of ${cur.name}?`, true, { yes: 'Put them back', no: 'Leave it' })) { p.post = cur.post; p.slot = cur.slot; cur.post = null; cur.slot = -1; t.order[p.slot] = p; }
     }
-    t.bench = t.players.filter((p) => !p.post && p.status === 'ok' && !p.local);
+    this.refreshBench(t);
   }
   async replaceCasualties() {
     for (const t of this.teams) {
@@ -262,14 +267,14 @@ export class Game {
     team.usedHalf.steal = true;
     const cover = await this.ask(this.def, { type: 'stealDefense', player, base });
     const guard = this.standing.find((p) => this.on(p, base + 1));
-    const th = this.sprintTN(player, true);
+    const th = player.S; // R23: plain Speed, no sprint bonuses
     const die = this.d6(); const pass = die <= th;
     await this.fx('sprints', { list: [{ player, die, th, ok: pass }], label: 'Steal attempt', side: this.off });
     if (cover) { this.balls++; await this.say('Cover is on. The batter takes a ball.'); }
     let out = false;
     if (guard && (cover || !pass)) {
       await this.fx('moves', { list: [{ player, from: BAG[base], to: BAG[base + 1], runner: true }], why: 'steal' });
-      const r = await this.check({ side: this.def, player: guard, kind: 'tag', label: `${guard.name} tag`, tn: 10, rescue: 'closeTolerances',
+      const r = await this.check({ side: this.def, player: guard, kind: 'tag', label: `${guard.name} tag`, tn: 10, rescue: 'closeTolerances', noBell: true,
         mods: [{ n: 'Glove', v: guard.G }, { n: 'Clamp', v: this.has(guard, 'Clamp') ? 1 : 0 }, { n: 'Gaff', v: this.kit(guard, 'Gaff') ? 1 : 0 }, { n: 'Fast thief', v: pass ? -1 : 0 }] });
       out = r.ok;
     } else await this.fx('moves', { list: [{ player, from: BAG[base], to: BAG[base + 1], runner: true }], why: 'steal' });
@@ -334,7 +339,8 @@ export class Game {
     const show = (dice, label) => {
       const n = dice[0] + dice[1], c = n + bonus;
       const result = n <= 4 ? 'Ball' : c <= 5 ? 'Strike' : c === 6 ? 'Foul' : 'Contact';
-      return this.fx('dice', { kind: 'contact', side: this.off, player: bat, dice: [...dice], mods: n <= 4 ? [] : mods, total: n <= 4 ? n : c, result, ok: n > 4 && c >= 7, label });
+      return this.fx('dice', { kind: 'contact', side: this.off, player: bat, dice: [...dice], mods: n <= 4 ? [] : mods, total: n <= 4 ? n : c, result, ok: n > 4 && c >= 7, label,
+        flight: result === 'Contact' ? { ground: swing === 'Loft' ? 'Grounder. A Loft needs 9 to fly' : 'Grounder', line: 'Line drive', fly: 'Fly ball' }[this.flightKind(swing, c)] : null });
     };
     let dice = this.d(2);
     await show(dice, 'Contact');
@@ -354,6 +360,9 @@ export class Game {
     const contact = nat + bonus;
     if (contact <= 6) return this.strike(contact <= 5 ? 'strike' : 'foul', pitch);
 
+    if (pitch === 1 && !right && swing !== 'Tap' && this.has(pit, 'Pin') && !pit.usedGame.Pin && await this.confirm(this.def, 'Pin', 'Pin', 'Cancel the +2" Smoke carry after the wrong guess? Once per game.', this.flightKind(swing, contact) !== 'ground')) {
+      pit.usedGame.Pin = true; pow.pinned = true; await this.fx('rule', { side: this.def, name: 'Pin', text: 'Smoke carry cancelled.' });
+    }
     // drift and ray (R10)
     const computed = await this.drift(pow, bat);
     if (Math.abs(computed.angle) > 45) return this.strike('foul', pitch, computed);
@@ -459,12 +468,7 @@ export class Game {
     else {
       mods.push({ n: kind === 'ground' ? 'Ground' : kind === 'line' ? 'Line' : h.swing === 'Loft' ? 'Loft fly' : 'Fly', v: kind === 'ground' ? 7 : kind === 'line' ? 15 : h.swing === 'Loft' ? 18 : 17 });
       mods.push({ n: 'Power', v: bat.P });
-      let pm = h.pitch === 1 ? 2 : h.pitch === 3 ? -2 : 0;
-      if (h.pitch === 1 && !h.right && this.has(pit, 'Pin') && !pit.usedGame.Pin) {
-        if (await this.confirm(this.def, 'Pin', 'Pin', 'Cancel the +2" Smoke carry after the wrong guess? Once per game.', kind !== 'ground')) {
-          pit.usedGame.Pin = true; pm = 0; await this.fx('rule', { side: this.def, name: 'Pin', text: 'Smoke carry cancelled.' });
-        }
-      }
+      const pm = h.pitch === 1 ? (h.pinned ? 0 : 2) : h.pitch === 3 ? -2 : 0;
       if (pm) mods.push({ n: PITCH[h.pitch], v: pm });
       if (kind === 'fly') {
         nd = 2;
@@ -660,7 +664,8 @@ export class Game {
     const st = this.standing.find((p) => this.has(p, 'Scab') && !p.usedHalf.Scab && this.ball.holder !== p);
     if (!st) return;
     const near = this.standing.filter((p) => p !== st && this.ball.holder !== p && dist(this.at(p), this.at(st)) <= 3);
-    for (const p of near.slice(0, 1)) {
+    for (const p of near) {
+      if (st.usedHalf.Scab) break;
       const to = await this.ask(this.def, { type: 'freeMove', key: 'Scab', player: p, range: 2, text: `Scab. Move ${p.name} up to 2" for free.` });
       if (to) { st.usedHalf.Scab = true; await this.slide(p, to, 2, 'Scab'); }
     }
@@ -675,7 +680,7 @@ export class Game {
   async fightWindow() {
     if (this.brawled) return;
     const duke = this.standing.find((p) => this.has(p, 'Decree') && !p.usedGame.Decree && this.ball.holder !== p);
-    if (duke && this.fightPairs().length && this.canBell(this.def) && !this.fightPairs().some((q) => q.defender === duke)) {
+    if (duke && this.fightPairs().length && (this.canBell(this.off) || this.canBell(this.def)) && !this.fightPairs().some((q) => q.defender === duke)) {
       const mates = this.standing.filter((p) => p !== duke && p !== this.ball.holder && dist(this.at(p), this.at(duke)) <= 4 && this.fightPairs().some((q) => q.defender === p));
       if (mates.length && await this.confirm(this.def, 'Decree', 'Decree', `Swap Duke Doubt with ${mates[0].name} before the brawl?`, true)) {
         duke.usedGame.Decree = true; const a = this.at(duke), b = this.at(mates[0]);
@@ -745,8 +750,8 @@ export class Game {
     if (total <= 5) falls.push(init); else if (total >= 9 && !anvil) falls.push(target); else if (cloven) falls.push(target, init);
     await this.fx('brawlHit', { init, target, falls, total, result: falls.length ? names(total) : 'Shirt pulling' });
     for (const f of falls) await this.fall(f, f === runner.p ? runner : null, f === init ? target : init, bag);
-    if (falls.length && falls[0] === target) {
-      const buck = this.moving().find((r) => this.has(r.p, 'Rut') && !r.p.usedHalf.Rut && this.sideOf(init) === this.off && r.p !== init);
+    if (falls.length === 1 && falls[0] === defender) {
+      const buck = this.moving().find((r) => this.has(r.p, 'Rut') && !r.p.usedHalf.Rut && r.p !== runner.p);
       if (buck) { buck.p.usedHalf.Rut = true; buck.free = 'Rut'; }
     }
     await this.fx('brawlEnd', {});
@@ -825,20 +830,21 @@ export class Game {
   }
   async saveSprint(o, start) {
     const p = o.player, side = this.off, rule = this.teams[side].club.rule;
-    if (start && ((this.hasClub(side, 'clockOut') && (o.die === 4 || o.die === 5)) || (this.hasClub(side, 'inConcert') && p.S >= 3 && o.die >= 5))) {
-      if (await this.confirm(side, rule.key, rule.name, `${p.name} rolled ${o.die}. ${rule.text}`, true)) { this.useClub(side); await this.fx('rule', { side, name: rule.name, text: `${p.name} gets the fast start.` }); return true; }
+    const clubSave = () => start && ((this.hasClub(side, 'clockOut') && (o.die === 4 || o.die === 5)) || (this.hasClub(side, 'inConcert') && p.S >= 3 && o.die >= 5));
+    if (this.canBell(side)) {
+      if (start && this.has(p, 'Sunbath') && !p.usedGame.Sunbath && await this.confirm(side, 'Sunbath', 'Sunbath', 'Trade a bell for an automatic fast start?', false)) {
+        p.usedGame.Sunbath = true; await this.spendBell(side, 'Sunbath'); return true;
+      }
+      const val = start ? (o.r.dest === 4 ? 0.5 : 0.25) : 0.8;
+      if (await this.ask(side, { type: 'confirm', key: 'bellSprint', title: 'Second wind', player: p, text: `${p.name} rolled ${o.die} against Speed ${o.th}. Spend a bell to reroll? ${Math.round(o.th / 6 * 100)}%.${clubSave() ? ` ${rule.name} can save it without a bell.` : ''}`, yes: 'Ring the bell', no: 'Let it go', suggest: !start && o.th / 6 * val > 0.3 })) {
+        await this.spendBell(side, 'Second wind');
+        o.die = this.d6(); const ok = o.die <= o.th;
+        await this.fx('sprints', { list: [{ player: p, die: o.die, th: o.th, ok, reroll: true }], label: 'Sprint reroll', side });
+        if (ok) return true;
+      }
     }
-    if (!this.canBell(side)) return false;
-    if (start && this.has(p, 'Sunbath') && !p.usedGame.Sunbath && await this.confirm(side, 'Sunbath', 'Sunbath', 'Trade a bell for an automatic fast start?', false)) {
-      p.usedGame.Sunbath = true; await this.spendBell(side, 'Sunbath'); return true;
-    }
-    const val = start ? (o.r.dest === 4 ? 0.5 : 0.25) : 0.8;
-    if (await this.ask(side, { type: 'confirm', key: 'bellSprint', title: 'Second wind', player: p, text: `${p.name} rolled ${o.die} against Speed ${o.th}. Spend a bell to reroll? ${Math.round(o.th / 6 * 100)}%.`, yes: 'Ring the bell', no: 'Let it go', suggest: !start && o.th / 6 * val > 0.3 })) {
-      await this.spendBell(side, 'Second wind');
-      const die = this.d6(), ok = die <= o.th;
-      await this.fx('sprints', { list: [{ player: p, die, th: o.th, ok, reroll: true }], label: 'Sprint reroll', side });
-      return ok;
-    }
+    // R18: club rules adjust the final die, after any reroll
+    if (clubSave() && await this.confirm(side, rule.key, rule.name, `${p.name} rolled ${o.die}. ${rule.text}`, true)) { this.useClub(side); await this.fx('rule', { side, name: rule.name, text: `${p.name} gets the fast start.` }); return true; }
     return false;
   }
   holderOn(bag) { const h = this.ball.holder; return h && !this.down.has(h.id) && this.on(h, bag) ? h : null; }
@@ -847,7 +853,7 @@ export class Game {
     const list = [], blocked = [];
     for (const r of fast) {
       r.fast = false;
-      if (this.holderOn(r.dest) || r.denied) { blocked.push(r); continue; }
+      if (this.holderOn(r.dest) || r.denied) { r.denied = false; blocked.push(r); continue; }
       const th = this.sprintTN(r.p, false, r), die = this.d6();
       list.push({ r, player: r.p, die, th, ok: die <= th });
     }
@@ -945,7 +951,7 @@ export class Game {
           await this.fx('throw', { from: h, to, ok: true, d });
           if (this.has(to, 'Chill') && !to.usedHalf.Chill) {
             const v = this.moving().filter((r) => r.fast || this.beat % 2 === 1).find((r) => dist(this.runnerXY(r), this.at(to)) <= 4);
-            if (v) { to.usedHalf.Chill = true; v.denied = true; await this.fx('rule', { side: this.def, name: 'Chill', text: `${v.p.name} cannot Flash this play.` }); }
+            if (v) { to.usedHalf.Chill = true; v.denied = true; await this.fx('rule', { side: this.def, name: 'Chill', text: `${v.p.name} loses the next Flash.` }); }
           }
         } else {
           const pt = this.overshoot(this.at(h), this.at(to));

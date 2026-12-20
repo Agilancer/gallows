@@ -79,9 +79,9 @@ class App {
         h('p', { class: 'q' }, `“${c.quote}”`)); };
       const hc = CLUB_BY_KEY[p.h], tog = (k, t) => h('label', {}, h('input', { type: 'checkbox', checked: p[k], onchange: (e) => { p[k] = e.target.checked; } }), t);
       const scroll = screen.scrollTop; this.show(h('div', { class: 'page wide' }, this.head({ cpu: 'Player v CPU', pvp: 'Player v Player', watch: 'CPU v CPU' }[mode], mode === 'pvp' ? 'Share one screen. The pitcher gets a private moment to choose, then you take turns.' : mode === 'cpu' ? 'Choose both clubs, then choose which one you coach.' : 'Pick a matchup and enjoy the show.'),
-        h('div', { class: 'match' }, col('v', 'vl', 'Visitor, bats first'), h('div', { class: 'park' }, h('img', { src: `assets/stadiums/${hc.key}.webp`, alt: `${hc.park}, home of ${hc.name}` }), h('h3', {}, hc.park), h('p', {}, `Home of ${hc.name}`),
+        h('div', { class: 'match' }, col('v', 'vl', `Visitor, bats first${mode === 'cpu' && p.me === 0 ? '. Your club' : ''}`), h('div', { class: 'park' }, h('img', { src: `assets/stadiums/${hc.key}.webp`, alt: `${hc.park}, home of ${hc.name}` }), h('h3', {}, hc.park), h('p', {}, `Home of ${hc.name}`),
           mode === 'cpu' ? h('div', { class: 'me', role: 'group', 'aria-label': 'Your club' }, h('span', {}, 'You coach'), [0, 1].map((s) => h('button', { class: p.me === s ? 'on' : '', 'aria-pressed': p.me === s, onclick: () => { p.me = s; draw(); } }, s ? 'Home' : 'Visitor'))) : '',
-          h('div', { class: 'tog' }, tog('steals', 'Allow steals'), tog('shootout', 'Shootout if tied')), h('button', { class: 'go big', onclick: () => this.start() }, 'Play ball')), col('h', 'hl', 'Home'))));
+          h('div', { class: 'tog' }, tog('steals', 'Allow steals'), tog('shootout', 'Shootout if tied')), h('button', { class: 'go big', onclick: () => this.start() }, 'Play ball')), col('h', 'hl', `Home${mode === 'cpu' && p.me === 1 ? '. Your club' : ''}`))));
       screen.scrollTop = scroll;
     }; draw();
   }
@@ -106,7 +106,7 @@ class App {
   rules() {
     const T = (head, rows) => h('table', {}, h('tr', {}, head.map((x) => h('th', {}, x))), rows.map((r) => h('tr', {}, r.map((x) => h('td', {}, x))))), S = (t, ...b) => h('section', {}, h('h3', {}, t), ...b);
     this.modal('Quick rules', h('div', { class: 'ref' }, S('Pitch', T(['Pitch', 'Effect'], [['1 Smoke', '+2" carry, except Tap'], ['2 Crook', 'A wrong guess pushes the ray 5° away from center'], ['3 Sinker', '−2" carry, except Tap']]), h('p', {}, 'The pitcher cannot repeat the last pitch to the same batter.')),
-      S('Contact, 2D6', T(['Bonus', 'Value'], [['Bat against Arm', '+1, 0 or −1'], ['Read', '+2 right, −1 wrong'], ['Swing', 'Tap +1, Drive 0, Loft −1']]), h('p', {}, 'Natural 2-4 ball. Total 5 strike, 6 foul, 7+ hit. Two balls walk. Two strikes out.')),
+      S('Contact, 2D6', T(['Bonus', 'Value'], [['Bat against Arm', '+1, 0 or −1'], ['Read', '+2 right, −1 wrong'], ['Swing', 'Tap +1, Drive 0, Loft −1']]), h('p', {}, 'Natural 2-4 ball. Total 5 or less strike, 6 foul, 7+ hit. Two balls walk. Two strikes are out, and a foul counts as a strike even on the last one.')),
       S('Drift', T(['1', '2', '3', '4', '5', '6'], [['−15°', '−10°', '−5°', '+5°', '+10°', '+15°']]), h('p', {}, 'Past 45° either way is a foul strike.')),
       S('Distance', T(['Hit', 'Inches'], [['Tap 7+', '4 + D6, ground'], ['Others 7-8', '7 + Power + D6, ground'], ['Drive 9-10', '15 + Power + D6, line'], ['Drive 11+', '17 + Power + 2D6, fly'], ['Loft 9+', '18 + Power + 2D6, fly']])),
       S('Catch', T(['Ball', 'Reach', 'Check'], [['Line', '2"', 'G11'], ['Fly to 30"', 'Speed + 1"', 'G10'], ['Fly past 30"', 'Speed + 1" at wall', 'G12 or homer']])),

@@ -92,7 +92,7 @@ export class Director {
   async on_log({ text, cls }) { this.hud.log(text, cls); }
   quip(k) { if (QUIPS[k] && Math.random() < 0.7) this.hud.log(pickOne(QUIPS[k]), 'quip'); }
   async on_matchStart(_, g) {
-    this.hud.update(g); this.s.cut(Stage.aim(0, 24, 40, 22, -24, 4)); audio.play('organ', { vol: 0.8 }); this.s.cheer = 1; this.s.cameraFlashes(24);
+    this.hud.update(g); this.s.cut(Stage.aim(0, 24, 40, 22, -24, 4)); g.fielders.forEach((p, i) => this.s.wait(0.15 + i * 0.09).then(() => this.toField(p, this.defXY(p), 'fielding', { run: true, speed: 17 }))); this.hud.log('Hold Space to fast forward.'); audio.play('organ', { vol: 0.8 }); this.s.cheer = 1; this.s.cameraFlashes(24);
     const c = g.teams[1].club; this.hud.callout(c.park, 'title', 2.6, `${g.teams[0].club.name} at ${c.name}`); this.s.to(Stage.aim(0, 16, 44, 40, 14, 2), 2.6); await this.s.wait(2.7); await this.toOverview(1.1);
   }
   async on_halfStart(_, g) {
@@ -130,18 +130,18 @@ export class Director {
   async on_announce({ swing, aim, adjust }) { const b = this.mini(this.g.batter); this.d.fan(aim); this.s.blurTo = 0.2; this.s.to(Stage.aim(0, 7, 27, 47, 0, 0.5), 0.6); b.hot = true; this.hud.callout(`${swing} toward ${sgn(aim)}°`, 'small', 1.1, adjust ? 'Chime bends the call' : 'The batter calls the shot'); audio.play('whoosh', { vol: 0.5 }); b.lunge(1, 0, 0.3); await this.s.wait(1.1); b.hot = false; }
   async on_reveal({ pitch, guess, right, batter, pitcher }) {
     const p = this.mini(pitcher), b = this.mini(batter); this.s.blurTo = 1; await this.s.to(this.duelShot(), 0.5); this.hud.reveal(pitch, guess, right);
-    await this.s.wait(0.5); await this.s.tween(0.4, (k) => { p.bend = -0.5 * k; p.squash = 1 + 0.08 * k; }); audio.play('whoosh', { vol: 0.8, rate: pitch === 1 ? 1.2 : 0.85 });
+    await this.s.wait(1.05 * Math.min(2, this.s.speed)); await this.s.tween(0.4, (k) => { p.bend = -0.5 * k; p.squash = 1 + 0.08 * k; }); audio.play('whoosh', { vol: 0.8, rate: pitch === 1 ? 1.2 : 0.85 });
     this.ballMode = 'anim'; const B = this.s.ballMesh, a = V(p.x, p.y - 0.4, 2.6), e = V(-0.15, 0.35, 1.45); this.s.trail.on = true; this.s.trail.color.set(pitch === 1 ? '#ff9a3d' : pitch === 2 ? '#b58bff' : '#7fd0ff');
     p.lunge(0, -1, 0.7, 0.3); p.bend = 0.5; this.s.tween(0.3, (k) => { p.bend = 0.5 * (1 - k); p.squash = 1; });
     await this.s.tween(pitch === 1 ? 0.38 : 0.55, (k) => { B.position.lerpVectors(a, e, k); if (pitch === 2) B.position.x += Math.sin(k * Math.PI) * 1.5; if (pitch === 3) B.position.y += Math.sin(k * Math.PI) * 0.9 - k * 0.35; else B.position.y += Math.sin(k * Math.PI) * 0.3; }, ease.lin);
-    this.s.boost = 0.22; b.bend = -0.3; await this.s.wait(0.1); this.s.boost = 1; this.hud.revealHide();
+    this.s.boost = 0.22; b.bend = -0.3; await this.s.wait(0.1); this.s.boost = 1; await this.s.wait(0.25); this.hud.revealHide();
   }
   async on_dice(q, g) {
     if (q.kind === 'contact' && q.dice) { await this.roll(q, g); const b = this.mini(q.player); b.bend = 0; this.s.trail.on = false; if (q.result === 'Contact') { audio.play('whoosh'); await b.lunge(1, 0.2, 0.6, 0.2); audio.play('bat', { vol: 1.3 }); this.s.sparks(V(-0.1, 0.4, 1.5), 34); this.s.shake(0.35); this.s.flash(0.3); } return; }
     if (['scoop', 'throw', 'tag', 'catch'].includes(q.kind)) { const m = this.mini(q.player); m.hot = true; if (!q.reroll && q.kind !== 'catch') { let sh = this.actorShot(q.player); if (q.target && q.kind === 'throw') { const a = this.mini(q.target), G = this.d.group('throw'), A = { x: m.x, y: m.y }, B = { x: a.x, y: a.y }; this.d.bands(G, A); this.d.line(G, A, B, '#ffe28a', 0.26, true); const dd = Math.hypot(A.x - B.x, A.y - B.y); sh = this.focus((A.x + B.x) / 2, (A.y + B.y) / 2, Math.max(19, dd * 1.35 + 10), 46); } this.s.to(sh, 0.5); await this.s.wait(0.3); } await this.roll(q, g); m.hot = false; return; }
     await this.roll(q, g);
   }
-  async on_count({ what }, g) { const b = this.mini(g.batter); if (what === 'ball') { audio.play('glove', { vol: 0.9 }); this.hud.callout('Ball', 'small', 0.8); } else if (what === 'foul') { audio.play('bat', { vol: 0.7, rate: 1.25 }); this.hud.callout('Foul', 'bad', 0.9); const a = Math.random() < 0.5 ? -1 : 1; this.ballMode = 'anim'; const B = this.s.ballMesh, p = B.position.clone(); this.s.trail.on = true; await this.s.tween(0.7, (k) => { B.position.set(p.x + a * 17 * k, p.y + Math.sin(k * 2.3) * 9, p.z - 3 * k + 2); }, ease.lin); this.s.trail.on = false; } else { audio.play('whoosh'); b.lunge(1, 0, 0.5); audio.play('glove', { vol: 1.1, delay: 0.12 }); this.hud.callout('Strike', 'bad', 0.9); } b.bend = 0; await this.s.wait(0.35); this.hold(); }
+  async on_count({ what }, g) { const b = this.mini(g.batter); if (what === 'ball') { audio.play('glove', { vol: 0.9 }); this.hud.callout(g.balls >= 2 ? 'Ball two' : 'Ball one', 'good', 1.1, 'The dice came up 4 or less'); } else if (what === 'foul') { audio.play('bat', { vol: 0.7, rate: 1.25 }); this.hud.callout('Foul', 'bad', 1.1, g.strikes >= 2 ? 'A foul counts, even on the last strike' : 'Strike one'); const a = Math.random() < 0.5 ? -1 : 1; this.ballMode = 'anim'; const B = this.s.ballMesh, p = B.position.clone(); this.s.trail.on = true; await this.s.tween(0.7, (k) => { B.position.set(p.x + a * 17 * k, p.y + Math.sin(k * 2.3) * 9, p.z - 3 * k + 2); }, ease.lin); this.s.trail.on = false; } else { audio.play('whoosh'); b.lunge(1, 0, 0.5); audio.play('glove', { vol: 1.1, delay: 0.12 }); this.hud.callout(g.strikes >= 2 ? 'Strike two' : 'Strike one', 'bad', 1.1, 'Contact total of 5 or less'); } b.bend = 0; await this.s.wait(0.75); this.hold(); }
   async on_strikeout({ player }, g) { this.hud.callout('You\'re out', 'out', 1.3, 'Two strikes retire the batter'); audio.play('boo', { vol: 0.6 }); this.s.cheer = 0.6; this.quip('strikeout'); const m = this.mini(player); m.hit('#ff5a3c'); this.mini(g.fielder('P')).excite = 1; await m.bounce(0.4, 0.6); await this.s.wait(0.6); this.toDugout(player, g.off); }
   async on_walk() { this.quip('walk'); this.hud.callout('Walk', 'good', 1, 'Two balls. Forced runners advance'); await this.toOverview(0.7); }
   async on_angle({ steps, fair }) { this.s.blurTo = 0.15; this.s.clearDice(); this.hud.rollHide(); await this.s.to(Stage.aim(0, 7.5, 28, 52, 0, 0.5), 0.45); await this.d.swing(steps, fair); }
@@ -162,7 +162,7 @@ export class Director {
     this.s.boost = 1; void dir; void len; void q;
     if (over && kind === 'fly') { this.hud.callout(`${carry}"`, 'small', 0.9, 'Over the 30" wall unless somebody robs it'); this.s.boost = 0.15; await this.s.wait(0.06); this.s.boost = 1; this.overAt = B.position.clone(); return; }
     this.s.follow = null; T.on = false; this.s.dust(to.x, to.y, 14); if (kind === 'line') audio.tap(0.5); this.ballAt.copy(end); this.ballMode = 'loose';
-    this.s.blurTo = 0.3; this.d.mark(to); this.s.to(this.focus(to.x * 0.55, to.y * 0.55 + 1, 22 + carry * 0.75, 52), 0.6); await this.d.tape(angle, dist(BAG[0], to), `${carry}" at ${sgn(angle)}°`); await this.s.wait(0.55); this.hud.update(g);
+    this.s.blurTo = 0.3; this.d.mark(to); this.s.to(this.focus(to.x * 0.55, to.y * 0.55 + 1, 22 + carry * 0.75, 52), 0.6); const tuck = await this.d.tape(angle, dist(BAG[0], to), `${carry}" at ${sgn(angle)}°`); await this.s.wait(0.6); await tuck(); this.hud.update(g);
   }
   showReach(opts, pt) { const G = this.d.group('reach'); for (const o of opts) { const a = this.g.at(o.player); this.d.circle(G, a, o.reach, '#8fd3ff', 0.13); this.d.line(G, a, pt, '#8fd3ff', 0.18, true); const t = label(`${o.d.toFixed(1)}" of ${o.reach}"  G${o.tn}`, { size: 1.15, color: '#cfeaff' }); t.position.copy(V((a.x + pt.x) / 2 + 1.5, (a.y + pt.y) / 2, 3.6)); G.add(t); } }
   async on_catch({ player, ok, over }, g) {
@@ -219,9 +219,17 @@ export class Director {
     await Promise.all([a.moveTo(B.x + s * 1.5, B.y, { hop: 0.3 }), b.moveTo(B.x - s * 1.5, B.y, { hop: 0.3 })]); a.face = -s; b.face = s; for (const m of [a, b]) m.excite = 0.4; await this.s.wait(0.8);
   }
   async on_brawlHit({ falls, result, init }) {
-    const { a, b } = this.brawl; this.s.clearDice(); this.hud.rollHide(); const blow = async (x, y, p, heavy) => { const dx = y.x - x.x, dy = y.y - x.y; const l = x.lunge(dx, dy, 1.6, heavy ? 0.34 : 0.2); await this.s.wait(heavy ? 0.15 : 0.09); audio.play('punch', { vol: heavy ? 1.4 : 0.85 }); y.hit('#fff'); this.s.sparks(y.head(0.62), heavy ? 46 : 14); this.s.blood(y.head(0.62), heavy ? 120 : 12, new THREE.Vector3(Math.sign(dx) * 0.7, 0.2, 0)); this.s.shake(heavy ? 0.7 : 0.22); y.bend = Math.sign(dx) * (heavy ? 1.3 : 0.6); this.s.tween(0.25, (k) => { y.bend = Math.sign(dx) * 0.6 * (1 - k); }); if (heavy) { this.s.flash(0.55); this.s.bleed(1.3); audio.play('crunch', { vol: 0.9 }); audio.play('blood', { vol: 1.2, delay: 0.05 }); this.s.boost = 0.16; await this.s.wait(0.09); this.s.boost = 1; } await l; void p; };
+    const { a, b } = this.brawl; this.s.clearDice(); this.hud.rollHide(); const blow = async (x, y, heavy) => {
+      const d = Math.sign(y.x - x.x) || 1, x0 = x.x, y0 = y.x, reach = Math.max(0.6, Math.abs(y.x - x.x) - 1.5);
+      await this.s.tween(heavy ? 0.3 : 0.13, (k) => { x.x = x0 - d * (heavy ? 0.95 : 0.4) * k; x.lean = -d * (heavy ? 0.75 : 0.4) * k; x.squash = 1 - (heavy ? 0.16 : 0.08) * k; }, ease.out);
+      const xa = x.x, la = x.lean; await this.s.tween(heavy ? 0.1 : 0.075, (k) => { x.x = xa + (x0 + d * reach - xa) * k; x.lean = la + (d * 0.95 - la) * k; x.squash = 1.06; x.h = Math.sin(k * Math.PI) * 0.25; }, ease.in);
+      audio.play('punch', { vol: heavy ? 1.4 : 0.85 }); y.hit('#fff3dc', heavy ? 0.6 : 0.35); this.s.sparks(y.head(0.62), heavy ? 26 : 9); this.s.blood(y.head(0.62), heavy ? 95 : 10, new THREE.Vector3(d * 0.75, 0.25, 0)); this.s.shake(heavy ? 0.7 : 0.2);
+      if (heavy) { this.s.flash(0.3); this.s.bleed(1.3); audio.play('crunch', { vol: 0.9 }); audio.play('blood', { vol: 1.2, delay: 0.05 }); this.s.boost = 0.1; y.bend = d * 0.9; await this.s.wait(0.035); this.s.boost = 1; }
+      const kb = heavy ? 1.5 : 0.45; await this.s.tween(heavy ? 0.22 : 0.12, (k) => { y.x = y0 + d * kb * k; y.bend = d * (heavy ? 1.35 : 0.75) * (1 - k * 0.4); y.h = Math.sin(k * Math.PI) * (heavy ? 0.7 : 0.2); }, ease.out); if (heavy) this.s.dust(y.x, y.y, 12);
+      const yb = y.bend, xb = x.x; await this.s.tween(heavy ? 0.2 : 0.12, (k) => { if (!heavy) y.x = y0 + d * kb * (1 - k); y.bend = yb * (1 - k); x.x = xb + (x0 - xb) * k; x.lean = d * 0.95 * (1 - k); x.squash = 1.06 - 0.06 * k; });
+    };
     await blow(a, b); await blow(b, a); await blow(a, b); await blow(b, a);
-    const lose = falls.map((p) => this.mini(p)); for (const m of lose) { const w = m === a ? b : a; await blow(w, m, 1, true); } if (!lose.length) { await Promise.all([a.lunge(b.x - a.x, 0, 0.8, 0.3), b.lunge(a.x - b.x, 0, 0.8, 0.3)]); audio.play('punch', { vol: 0.6 }); }
+    const lose = falls.map((p) => this.mini(p)); for (const m of lose) { const w = m === a ? b : a; await blow(w, m, true); } if (!lose.length) { await Promise.all([a.lunge(b.x - a.x, 0, 0.8, 0.3), b.lunge(a.x - b.x, 0, 0.8, 0.3)]); audio.play('punch', { vol: 0.6 }); }
     this.hud.callout(result, lose.length ? 'out' : 'small', 1.1, lose.length ? `${falls.map((p) => p.name).join(' and ')} down` : 'Nobody falls'); void init; await this.s.wait(0.3);
   }
   async on_fall({ player, by }) { const m = this.mini(player), w = this.mini(by); const dir = m.x >= w.x ? 1 : -1; audio.play('crunch', { vol: 0.5 }); await m.topple(dir); audio.play('punch', { vol: 0.7, rate: 0.7 }); this.s.decal(m.x + dir * 1.1, m.y - 0.2, 2.6); this.s.decal(m.x + dir * 2, m.y + 0.3, 1.5); this.s.blood(V(m.x + dir, m.y, 0.6), 30); w.excite = 1.1; audio.play('gasp', { vol: 0.8 }); await this.s.wait(0.35); }

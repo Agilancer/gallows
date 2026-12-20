@@ -38,7 +38,7 @@ export const LESSONS = [
       'after:dice:contact': ['Contact', 'You rolled 8. Your Bat is below the pitcher\'s Arm, so -1. You read the pitch, so +2. That makes 9, a line drive. 7 or more puts the ball in play. 5 or less is a strike and 6 is a foul.', 'A natural 2 to 4 is always a ball, whatever your bonuses.'],
       'after:angle': ['Drift', 'The drift die moved your +15° by 5° to +20°. Drift runs from -15° to +15°, so aiming near a line is a gamble.', 'Lay the fan on home, turn to +20°, and run the tape out along that ray.'],
       'after:flight': ['Distance', 'A line drive carries 15", plus Power 3, plus 2" for Smoke, plus the die. You rolled 2, so 22". The right fielder is 4.5" away and a line drive can only be caught within 2".', 'Put the ball marker down before anyone moves. Never guess a close one. Measure.'],
-      'before:beat': ['Live ball', 'Now the race. A 12" leg takes two beats. In each beat the defense gets one ball action and one support move. You are forced to run to first.', 'Follow the beat list on the reference card: commit, fight, flash, field, run.'],
+      'before:beat': ['Live ball', 'Now the race. Play runs in up to four beats, and the tracker at the top right shows where you are. A 12" leg takes two beats. In each beat the defense gets one ball action and one support move. You are forced to run to first.', 'Follow the beat list on the reference card: commit, fight, flash, field, run.'],
       'after:scoop': ['They have it', 'Right field moved up to Speed + 2" and passed a G10 scoop. But there is no free throw. That waits for beat two.', 'Clip the ball to its holder\'s base so nobody forgets who has it.'],
       'after:sprints': ['Sprint', 'Roll one die. Speed or less is a fast start, 7" instead of 6", and earns a Flash next beat.', 'Put a fast marker beside the runner.'],
       'after:safe': ['Flash', 'A second sprint got you there before the throw. Flash happens before fielding on even beats. Only a defender already holding the ball on the bag can block it.', 'Two passes at Speed 3 come up one time in four. Enjoy it.'],
@@ -52,7 +52,8 @@ export const LESSONS = [
       'after:angle': ['Foul', 'You aimed +35° and drifted to +45°, which is still fair. But you misread a Crook, which shoves the ray 5° farther out. 50° is foul, so that is a strike.', 'Apply drift first, then Crook, then skills such as Hook that pull the ray back.'],
       'after:walk': ['Two balls, a walk', 'You take first. The runner there is pushed to second because the chain is unbroken. A runner on third alone would stay put.', 'Move the lead runner first. No throws, no fights, no tags on a walk.'],
     } },
-  { name: 'Catch it or chase it', page: 'R11', side: 1, pas: [[6, 5, 4, 4, 5, 4, 4], [6, 5, 4, 4, 5, 4, 4, 6]], setup(g) { flat(g); },
+  { name: 'Catch it or chase it', page: 'R11', side: 1, intro: ['You are the defense', 'Now you pitch and field. Your pitcher hides Smoke, Crook or Sinker, and the batter tries to read it. Then your fielders chase whatever happens.', 'Swap seats, or just swap the dice. The fielding coach moves all ten fielders.'],
+    pas: [[6, 5, 4, 4, 5, 4, 4], [6, 5, 4, 4, 5, 4, 4, 6]], setup(g) { flat(g); },
     cpu: { announce: { swing: 'Drive', aim: -5 } },
     guide: { pitch: (q, g) => ({ only: g.pa === 1 ? 2 : 1, text: g.pa === 1 ? 'You are in the field now. Throw the Crook.' : 'Next batter. Try the Smoke.' }), catch: (q, g) => ({ only: g.fielder('CF').id, text: q.over ? 'Send your center fielder to the wall. Reach is the same, but the target is 12.' : 'Send your center fielder. Blue rings show how far each one can reach.' }), confirm: (q) => (q.key === 'bell' ? { only: true, text: 'Missed by one. You have two brass bells each half and may spend one per batter. Ring it to reroll the lower die.' } : null) },
     cpuGuess: (g) => (g.pa === 1 ? 2 : 1),
@@ -62,7 +63,8 @@ export const LESSONS = [
       'after:flight#2': ['31 inches', 'That clears the 30" fence. The ball waits on the wall for one robbery attempt at G12. Miss and everyone scores.', 'Mark the spot where the ray crosses the fence, and keep the rolled distance beside it.'],
       'after:catch#2': ['The bell', 'Bells also start brawls and buy a third fielder in the shift. They come back each half, so do not die with both in your pocket.', 'Use real bells if you can stand the noise.'],
     } },
-  { name: 'Forces and the double play', page: 'R12-17', side: 1, queue: [3, 4, 4, 6, 4, 4, 5, 4, 3], setup(g) { flat(g); for (const p of g.offTeam.players) p.P = 4; g.bases[1] = g.offTeam.order[9]; },
+  { name: 'Forces and the double play', page: 'R12-17', side: 1, intro: ['Two outs on one ball', 'There is a runner on first. When the batter puts the ball in play, both of them must run. Hold the ball on the bag ahead of a runner who must run and they are out.', 'Put a runner model on first before you start.'],
+    queue: [3, 4, 4, 6, 4, 4, 5, 4, 3], setup(g) { flat(g); for (const p of g.offTeam.players) p.P = 4; g.bases[1] = g.offTeam.order[9]; },
     cpu: { announce: { swing: 'Drive', aim: -5 }, brawl: null }, cpuGuess: () => 2,
     guide: { pitch: { only: 2, text: 'A runner is on first. Throw the Crook.' }, brawl: { auto: null }, field: (q, g) => (q.beat === 1 ? (q.st.ballUsed ? { auto: { kind: 'done' } } : { only: { kind: 'fetch', id: g.fielder('2B').id }, text: 'The ball stopped at second base. Scoop it with your second baseman, who is already on the bag.' }) : (q.st.ballUsed ? { auto: { kind: 'done' } } : { only: { kind: 'throw', to: g.fielder('1B').id }, text: 'The batter is still forced to first. It is a 12" throw, so you need A10. Throw it.' })) },
     notes: {
@@ -71,7 +73,8 @@ export const LESSONS = [
       'before:beat#2': ['Beat two', 'The batter rolled a 5, so there is no fast start and no Flash. You have one more ball action before they reach first.', 'Throws up to 4" are automatic. Up to 14" is A10, up to 24" is A12, up to 32" is A14.'],
       'after:paEnd': ['Two for one', 'That is a double play. Third outs on a force also wipe out any runs scored in the same play.', 'Write DP on the scorecard and look smug.'],
     } },
-  { name: 'Tagging a runner', page: 'R15', side: 1, queue: [3, 4, 3, 4, 4, 4, 5, 4, 4, 4, 4, 4], setup(g) { flat(g); g.bases[2] = g.offTeam.order[9]; },
+  { name: 'Tagging a runner', page: 'R15', side: 1, intro: ['Nobody is pushing', 'This time the runner starts on second, with first base empty. Runners who are not forced need a tag, and a tag needs a roll.', 'Put a runner model on second before you start.'],
+    queue: [3, 4, 3, 4, 4, 4, 5, 4, 4, 4, 4, 4], setup(g) { flat(g); g.bases[2] = g.offTeam.order[9]; },
     cpu: { announce: { swing: 'Drive', aim: -15 }, brawl: null, commit: (q) => q.beat === 1 }, cpuGuess: () => 2,
     guide: { pitch: { only: 2, text: 'Runner on second, first base empty. Throw the Crook.' }, brawl: { auto: null }, field: (q, g) => (q.st.ballUsed ? { auto: { kind: 'done' } } : q.beat === 1 ? { only: { kind: 'fetch', id: g.fielder('SS').id }, text: 'Scoop it with the shortstop.' } : q.beat === 2 ? { only: { kind: 'throw', to: g.fielder('3B').id }, text: 'The runner is heading for third by choice. Get the ball there first.' } : { auto: { kind: 'done' } }) },
     notes: {
@@ -79,7 +82,8 @@ export const LESSONS = [
       'after:throw': ['Wait for them', 'Your third baseman has the ball on the bag. That also blocks any Flash. When the runner arrives, you roll to tag.', 'A guard standing there without the ball does nothing at all.'],
       'after:tag': ['G10 to tag', 'Two dice plus Glove, 10 or better. Miss and the runner is safe, though you keep the ball.', 'Set both models beside the bag, one each side of the dot. Neither shoves the other off.'],
     } },
-  { name: 'The right to bare arms', page: 'R16', side: 0, queue: [3, 4, 4, 2, 4, 5, 6, 5, 4, 4, 4, 3, 4, 5, 2, 3], setup(g) { flat(g); const b = g.offTeam.order[2]; b.F = 4; g.bases[1] = b; },
+  { name: 'The right to bare arms', page: 'R16', side: 0, intro: ['Brawling, briefly', 'A runner and the guard on their bag may fight before the runner leaves. It costs a brass bell. You have two each half, shown as gold lamps on the scoreboard. Fight wins brawls. Hide keeps you alive when you lose one.', 'Put your bruiser on first, next to their first baseman, and two bells on your side of the table.'],
+    queue: [3, 4, 4, 2, 4, 5, 6, 5, 4, 4, 4, 3, 4, 5, 2, 3], setup(g) { flat(g); const b = g.offTeam.order[2]; b.F = 4; g.bases[1] = b; },
     cpu: { pitch: 2, brawl: null, confirm: false, field: (q, g) => (q.st.ballUsed ? null : q.beat === 1 ? { kind: 'fetch', id: g.fielder('RV').id, x: g.ball.x, y: g.ball.y } : q.beat === 2 ? { kind: 'throw', to: g.fielder('2B').id } : null) },
     guide: { announce: { only: { swing: 'Drive', aim: 5 }, text: 'You have a bruiser on first. Set Drive at +5° and put one on the ground.' }, guess: { only: 2, text: 'Guess Crook.' }, brawl: { only: 0, text: 'Your runner shares first base with their guard. You have Fight 4 against 3. Spend a bell and swing.' }, commit: { only: false, text: 'Both runners are safe. Hold here.' } },
     notes: {
@@ -103,11 +107,11 @@ export const LESSONS = [
 export class Tutor {
   constructor(app) { this.app = app; this.dir = app.dir; this.hud = app.hud; this.box = h('aside', { class: 'tutor', hidden: true }); document.body.append(this.box); }
   say(title, text, table, btn = 'Continue') {
-    const minus = (t) => (typeof t === 'string' ? t.replace(/(^|\s)-(\d)/g, '$1−$2') : t); text = minus(text); table = minus(table); this.app.stage.lift.tx = innerWidth > 900 ? 190 : 0;
+    const minus = (t) => (typeof t === 'string' ? t.replace(/(^|\s)-(\d)/g, '$1−$2') : t); text = minus(text); table = minus(table); 
     return new Promise((res, rej) => {
       const go = h('button', { class: 'go', onclick: () => done() }, btn); this.cancel = () => { this.box.hidden = true; removeEventListener('keydown', key); rej(new Error('tutorial closed')); };
-      const done = () => { removeEventListener('keydown', key); this.box.hidden = true; this.app.stage.lift.tx = 0; audio.click(); res(); }; const key = (e) => { if (e.key === 'Enter' && document.activeElement !== go) done(); };
-      this.box.hidden = false; this.box.replaceChildren(h('small', {}, `Lesson ${this.i + 1} of ${LESSONS.length}. ${LESSONS[this.i].name}`), h('h2', {}, title), h('div', { class: 'b' }, text), h('div', { class: 'tt' }, h('b', {}, 'At the table'), table, h('i', {}, `Rulebook ${LESSONS[this.i].page}`)), go); this.box.classList.remove('in'); void this.box.offsetWidth; this.box.classList.add('in'); addEventListener('keydown', key); go.focus({ preventScroll: true });
+      const done = () => { removeEventListener('keydown', key); this.box.hidden = true; this.app.stage.lift.tx = 0; this.app.stage.lift.ty = 0; audio.click(); res(); }; const key = (e) => { if (e.key === 'Enter' && document.activeElement !== go) done(); };
+      this.box.hidden = false; this.box.replaceChildren(h('small', {}, `Lesson ${this.i + 1} of ${LESSONS.length}. ${LESSONS[this.i].name}`), h('h2', {}, title), h('div', { class: 'b' }, text), h('div', { class: 'tt' }, h('b', {}, 'At the table'), table, h('i', {}, `Rulebook ${LESSONS[this.i].page}`)), go); this.box.classList.remove('in'); void this.box.offsetWidth; this.box.classList.add('in'); const L = this.app.stage.lift; if (innerWidth > 1180) L.tx = 190; else L.ty = this.box.offsetHeight * 0.5; addEventListener('keydown', key); go.focus({ preventScroll: true });
     });
   }
   lineup() { this.dir.placeDefense(60); this.dir.hold(); this.hud.update(this.g); }
@@ -123,7 +127,7 @@ export class Tutor {
     this.dir.tutor = { before: (n, q) => hook('before', n, q), after: (n, q) => hook('after', n, q) };
     try {
       if (L.run) await L.run(this); else {
-        L.setup(g); this.lineup(); for (const b of [1, 2, 3]) if (g.bases[b]) this.dir.toField(g.bases[b], this.dir.bagXY(b), 'running', { run: true }); await this.dir.s.wait(0.6);
+        L.setup(g); this.lineup(); for (const b of [1, 2, 3]) if (g.bases[b]) this.dir.toField(g.bases[b], this.dir.bagXY(b), 'running', { run: true }); await this.dir.s.wait(0.6); if (L.intro) await this.say(...L.intro);
         for (const q of L.pas || [L.queue]) { g.queue = [...q]; await g.playPA(); }
         await this.say('Lesson complete', LESSONS[i + 1] ? `Next up: ${LESSONS[i + 1].name.toLowerCase()}.` : 'That is the lot.', 'Try the same play with real dice before moving on.', 'Next lesson');
       }
