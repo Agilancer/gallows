@@ -23,7 +23,7 @@ export class Hud {
     this.barT = h('div', { class: 'bar t' }); this.barB = h('div', { class: 'bar b' });
     root.append(this.barT, this.barB, this.top, this.beatBox, this.logBox, this.left, this.right, this.vsBox, this.rollBox, this.ruleBox, this.reveals, this.call, this.panelBox, this.tools);
   }
-  show(on) { for (const e of [this.top, this.logBox, this.tools]) e.hidden = !on; if (!on) { for (const e of [this.left, this.right, this.rollBox, this.ruleBox, this.reveals, this.beatBox, this.panelBox, this.vsBox]) e.hidden = true; this.logBox.innerHTML = ''; this.call.className = 'callout'; this.letterbox(false); } }
+  show(on) { if (!on) this.skip(); for (const e of [this.top, this.logBox, this.tools]) e.hidden = !on; if (!on) { for (const e of [this.left, this.right, this.rollBox, this.ruleBox, this.reveals, this.beatBox, this.panelBox, this.vsBox]) e.hidden = true; this.logBox.innerHTML = ''; this.call.className = 'callout'; this.letterbox(false); } }
   update(g) {
     const t = g.teams, dots = (n, m, c) => h('span', { class: `dots ${c}` }, Array.from({ length: m }, (_, i) => h('i', { class: i < n ? 'on' : '' })));
     const side = (s) => h('div', { class: `side ${g.off === s ? 'batting' : ''}`, style: `--c:${t[s].club.colors[0]}` }, h('div', { class: 'club' }, h('strong', {}, t[s].club.name), h('span', {}, g.off === s ? 'At bat' : 'In the field')), h('div', { class: 'bells', title: 'Brass bells left this half' }, [0, 1].map((i) => h('i', { class: i < g.bells[s] ? 'on' : '' }))), h('div', { class: 'runs' }, g.score[s]));
@@ -53,6 +53,7 @@ export class Hud {
   }
   sprintStart(title, list) { this.rollBox.hidden = false; this.rollBox.className = 'roll sprint rolling'; this.rollBox.replaceChildren(h('div', { class: 'lab' }, title), ...list.map((o) => h('div', { class: 'eq' }, h('span', { class: 'nm' }, o.player.name), h('span', { class: 'die blank' }, '?'), h('span', { class: 'tn' }, `needs ${o.th} or less`)))); }
   sprintEnd(title, list) { this.rollBox.hidden = false; this.rollBox.className = 'roll sprint'; this.rollBox.replaceChildren(h('div', { class: 'lab' }, title), ...list.map((o) => h('div', { class: `eq ${o.ok ? 'ok' : 'no'}` }, h('span', { class: 'nm' }, o.player.name), o.die ? die(o.die) : h('span', { class: 'mod' }, o.free), h('span', { class: 'tn' }, o.die ? `needs ${o.th} or less` : ''), h('span', { class: 'r' }, o.ok ? (title.startsWith('Flash') ? 'Flash!' : 'Fast') : 'Steady')))); }
+  skip(fn) { this.skipBtn?.remove(); this.skipBtn = null; if (fn) this.root.append(this.skipBtn = h('button', { class: 'skip', onclick: () => { this.skip(); fn(); } }, 'Skip intro')); }
   rollHide() { this.rollBox.hidden = true; }
   rule(name, text, club) { clearTimeout(this._r); this.ruleBox.hidden = false; this.ruleBox.style.cssText = paint(club.colors[0]); this.ruleBox.replaceChildren(h('strong', {}, name), h('span', {}, text)); this.ruleBox.classList.remove('in'); void this.ruleBox.offsetWidth; this.ruleBox.classList.add('in'); this._r = setTimeout(() => { this.ruleBox.hidden = true; }, 2200); }
   pitchCard(n, cls = '') { return h('div', { class: `pc p${n} ${cls}` }, h('b', {}, n), h('span', {}, PITCH[n])); }

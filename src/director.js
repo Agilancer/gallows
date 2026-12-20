@@ -92,13 +92,13 @@ export class Director {
   async on_log({ text, cls }) { this.hud.log(text, cls); }
   quip(k) { if (QUIPS[k] && Math.random() < 0.7) this.hud.log(pickOne(QUIPS[k]), 'quip'); }
   async on_matchStart(_, g) {
-    this.hud.update(g); this.s.cut(Stage.aim(0, 24, 40, 22, -24, 4)); g.fielders.forEach((p, i) => this.s.wait(0.15 + i * 0.09).then(() => this.toField(p, this.defXY(p), 'fielding', { run: true, speed: 17 }))); this.hud.log('Hold Space to fast forward.'); audio.play('organ', { vol: 0.8 }); this.s.cheer = 1; this.s.cameraFlashes(24);
+    this.hud.update(g); this.s.cut(Stage.aim(0, 24, 40, 22, -24, 4)); g.fielders.forEach((p, i) => this.s.wait(0.15 + i * 0.09).then(() => this.toField(p, this.defXY(p), 'fielding', { run: true, speed: 17 }))); this.hud.log('Hold Space to fast forward.'); this.hud.skip(() => { this.s.boost = 12; }); audio.play('organ', { vol: 0.8 }); this.s.cheer = 1; this.s.cameraFlashes(24);
     const c = g.teams[1].club; this.hud.callout(c.park, 'title', 2.6, `${g.teams[0].club.name} at ${c.name}`); this.s.to(Stage.aim(0, 16, 44, 40, 14, 2), 2.6); await this.s.wait(2.7); await this.toOverview(1.1);
   }
   async on_halfStart(_, g) {
     this.d.clear(); this.s.clearDice(); this.hud.update(g); const ord = ['', '1st', '2nd', '3rd'][g.inning] || `${g.inning}th`; this.hud.callout(`${g.half ? 'Bottom' : 'Top'} of the ${ord}`, 'inning', 1.7, `${g.offTeam.club.name} bat`); audio.play('clap', { vol: 0.7 });
     this.toOverview(0.8); const jobs = []; for (const p of g.offTeam.players) if (p.status === 'ok') jobs.push(this.toDugout(p, g.off)); for (const p of g.defTeam.players) if (!p.post && p.status === 'ok') jobs.push(this.toDugout(p, g.def));
-    g.fielders.forEach((p, i) => jobs.push(this.s.wait(i * 0.05).then(() => this.toField(p, this.defXY(p), 'fielding', { run: true, speed: 24 })))); await Promise.race([Promise.all(jobs), this.s.wait(2.4)]); this.hold();
+    g.fielders.forEach((p, i) => jobs.push(this.s.wait(i * 0.05).then(() => this.toField(p, this.defXY(p), 'fielding', { run: true, speed: 24 })))); await Promise.race([Promise.all(jobs), this.s.wait(2.4)]); this.hud.skip(); this.s.boost = 1; this.hold();
   }
   async on_debtor({ player }) { const m = this.mini(player); await this.s.to(this.focus(0, 16, 20, 38), 0.7); await this.toField(player, this.bagXY(2), 'running', { run: true, speed: 24 }); m.mode = 'ready'; this.hud.callout('The debtor', 'small', 1.3, 'Inning three starts with a runner on second'); await this.s.wait(1.2); }
   async on_paStart({ batter }, g) {
