@@ -11,11 +11,11 @@ import { audio } from './audio.js';
 import { store } from './store.js';
 
 const $ = (s) => document.querySelector(s), screen = $('#screen'), P = new URLSearchParams(location.search);
-const set = { skills: store.gdSkills ?? 'auto', speed: +(store.gdSpeed || 1) };
+const set = { skills: store.gdSkills ?? 'auto', speed: +(store.gdSpeed || 1), parks: store.gdParks ?? '3d' };
 
 class App {
   constructor() {
-    this.hud = new Hud($('#hud')); this.stage = new Stage($('#stage')); this.dir = new Director(this.stage, this.hud); this.hud.speed = () => this.stage.speed; this.tutor = new Tutor(this);
+    this.hud = new Hud($('#hud')); this.stage = new Stage($('#stage')); this.stage.parkMode = () => P.get('parks') || set.parks; this.dir = new Director(this.stage, this.hud); this.hud.speed = () => this.stage.speed; this.tutor = new Tutor(this);
     this.hud.onPanel = (el) => this.stage.makeRoom(el);
     this.pick = { mode: 'cpu', v: 'bellford-lances', vl: 'A', h: 'mudbank-union', hl: 'A', me: 0, steals: false, shootout: true };
     this.hud.matchEnd = (w, g) => this.matchEnd(w, g); this.setSpeed(set.speed); this.bind();
@@ -101,7 +101,8 @@ class App {
   options() { this.modal('Options', this.optionBody()); }
   optionBody() {
     const sl = (k, t) => h('label', {}, t, h('input', { type: 'range', min: 0, max: 1, step: 0.05, value: audio.vol[k], oninput: (e) => audio.setVol(k, +e.target.value) }));
-    return h('div', { class: 'optl' }, sl('sfx', 'Bats, dice and fists'), sl('crowd', 'Crowd and organ'), h('label', {}, 'Skills and club rules', h('select', { onchange: (e) => { set.skills = e.target.value; store.gdSkills = set.skills; } }, [['auto', 'Use them for me when they help'], ['ask', 'Ask me every time']].map(([v, t]) => h('option', { value: v, selected: set.skills === v }, t)))), h('p', { class: 'note' }, 'Hold Space to fast forward. Right-drag to turn the table, scroll to zoom, double-click to reset the view.'));
+    return h('div', { class: 'optl' }, sl('sfx', 'Bats, dice and fists'), sl('crowd', 'Crowd and organ'), h('label', {}, 'Skills and club rules', h('select', { onchange: (e) => { set.skills = e.target.value; store.gdSkills = set.skills; } }, [['auto', 'Use them for me when they help'], ['ask', 'Ask me every time']].map(([v, t]) => h('option', { value: v, selected: set.skills === v }, t)))),
+      h('label', {}, 'Ballparks, from the next match', h('select', { onchange: (e) => { set.parks = e.target.value; store.gdParks = set.parks; } }, [['3d', '3D models'], ['painted', 'Painted boards, lighter on old phones']].map(([v, t]) => h('option', { value: v, selected: set.parks === v }, t)))), h('p', { class: 'note' }, 'Hold Space to fast forward. Right-drag to turn the table, scroll to zoom, double-click to reset the view.'));
   }
   rules() {
     const T = (head, rows) => h('table', {}, h('tr', {}, head.map((x) => h('th', {}, x))), rows.map((r) => h('tr', {}, r.map((x) => h('td', {}, x))))), S = (t, ...b) => h('section', {}, h('h3', {}, t), ...b);

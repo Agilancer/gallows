@@ -32,7 +32,7 @@ export class Mini {
     stage.scene.add(this.mesh, this.shadow, this.ring);
     this.up = (raw, t) => this.update(raw, t); stage.updaters.add(this.up);
   }
-  dispose() { this.stage.updaters.delete(this.up); this.stage.scene.remove(this.mesh, this.shadow, this.ring); this.mat.dispose(); this.gone = true; }
+  dispose() { this.stage.updaters.delete(this.up); this.stage.scene.remove(this.mesh, this.shadow, this.ring); this.mat.dispose(); this.shadow.geometry.dispose(); this.shadow.material.dispose(); this.ring.material.dispose(); this.gone = true; }
   async setPose(pose) {
     if (this.pose === pose) return; this.pose = pose; const key = `${this.p.sprite}-${pose}`, t = await tex(key); if (this.pose !== pose) return;
     const m = manifest.sprites[`${this.p.sprite}-${pose}`], k = BASE / manifest.baseW, u = this.mat.uniforms; u.map.value = t; u.size.value.set(m.w * k, m.h * k); u.anchor.value.set(m.ax / m.w, 1 - (m.ay - manifest.baseW * 0.16) / m.h); this.tall = m.h * k;

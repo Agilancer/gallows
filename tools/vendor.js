@@ -3,3 +3,4 @@ export * from 'three';
 export { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 export { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 export * as CANNON from 'cannon-es';
+export { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';

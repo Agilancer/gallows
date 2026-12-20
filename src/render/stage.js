@@ -2,6 +2,7 @@
 // World units are rulebook inches. Field (x, y) maps to three.js (x, 0, -y).
 import * as THREE from '../../lib/vendor.js';
 import { RoomEnvironment, RoundedBoxGeometry, CANNON } from '../../lib/vendor.js';
+import { loadPark } from './park3d.js';
 
 export const V = (x, y, h = 0) => new THREE.Vector3(x, h, -y);
 export const ease = {
@@ -95,7 +96,7 @@ export class Stage {
     for (const u of this.updaters) u(raw, this.time, dt);
     this.cheer = Math.max(0.08, this.cheer - raw * 0.28); this.dim += (this.dimTo - this.dim) * Math.min(1, raw * 5);
     if (this.stad) { const u = this.stad.material.uniforms; u.time.value = this.time; u.cheer.value = Math.min(1, this.cheer); u.dim.value = this.dim; }
-    this.updateParticles(raw); this.updateCamera(raw); this.render();
+    this.updateParticles(raw); this.updateCamera(raw); this.park?.tick(this.camera, this.time, this.cheer, this.dim); this.render();
   }
   resize() {
     const w = innerWidth, h = innerHeight; this.renderer.setSize(w, h, false); this.camera.aspect = w / h;
@@ -148,10 +149,39 @@ export class Stage {
     line.rotation.x = -Math.PI / 2; line.position.y = 0.03; this.scene.add(line);
   }
 
+  /**
+   * Set out the home club's park. The 3D model is the default; the painted board is the lighter option and the fallback
+   * when a model is missing or fails to load. Whichever loads last for the newest game replaces the old park in one step.
+   */
   async loadStadium(key, field) {
-    const tex = await new THREE.TextureLoader().loadAsync(`assets/stadiums/${key}.webp`);
-    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.premultiplyAlpha = false;
-    const cal = this.cal = calibrate(field);
+    const job = this.stadJob = (this.stadJob || 0) + 1, cal = calibrate(field), want3d = (this.parkMode?.() ?? '3d') === '3d';
+    let park = null, tex = null;
+    if (want3d) {
+      if (this.park?.key === key) park = this.park;
+      else try { park = await loadPark(key, this.renderer); } catch (e) { console.warn(`The 3D park for ${key} did not load, so the painted board stands in.`, e); }
+    }
+    if (!park) { tex = await new THREE.TextureLoader().loadAsync(`assets/stadiums/${key}.webp`); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.premultiplyAlpha = false; }
+    if (job !== this.stadJob) { if (park && park !== this.park) park.dispose(); tex?.dispose(); return; } // a newer game asked for a park meanwhile
+    this.cal = cal; this.setAnchors(cal); this.clearDecals();
+    if (park) this.show3d(park); else this.showPainted(tex, cal);
+  }
+  /** Bench, on-deck and flash spots come from the four bags, so both kinds of park share them. */
+  setAnchors(cal) {
+    const q = (u, v) => cal.unproject(u, v);
+    this.dugout = [[[262, 742], [318, 786], [384, 826], [452, 860], [526, 884], [300, 742], [362, 776], [428, 812], [500, 842]].map(([u, v]) => q(u, v))];
+    this.dugout.push(this.dugout[0].map((p) => ({ x: -p.x, y: p.y })));
+    this.onDeck = [q(508, 792), q(1022, 792)];
+    this.crowdSpots = [[110, 470], [80, 650], [140, 760], [260, 850], [380, 890], [180, 290], [260, 260], [1420, 470], [1450, 650], [1390, 760], [1270, 850], [1150, 890], [1350, 290], [1270, 260]].map(([u, v]) => { const p = q(u, v); return V(p.x * 0.97, p.y * 0.97, 1.5 + Math.random() * 2); });
+    this.flashBox = 5;
+  }
+  show3d(park) {
+    this.dropPainted(); if (this.park && this.park !== park) this.park.dispose();
+    this.park = park; this.scene.add(park.root); this.catcher.visible = false; // the model takes its own shadows; a second receiver would darken the turf
+    this.dugout = this.dugout.map((d, side) => d.map((p) => park.clearSpot(p, side))); this.onDeck = this.onDeck.map((p, side) => park.clearSpot(p, side));
+    const spots = park.flashSpots(); if (spots.length) { this.crowdSpots = spots; this.flashBox = 0.8; }
+  }
+  showPainted(tex, cal) {
+    this.park?.dispose(); this.park = null; this.dropPainted(); this.catcher.visible = true;
     // Boundary between flat ground and raised scenery, traced once in photo pixels. All twelve parks share it.
     const half = [[765, 938, 88], [640, 936, 88], [505, 926, 80], [430, 890, 62], [330, 838, 58], [235, 770, 55], [176, 690, 52], [150, 600, 50], [112, 500, 48], [84, 412, 42], [150, 378, 36], [230, 338, 35], [312, 300, 35], [430, 270, 35], [600, 252, 35], [765, 248, 35]];
     const pts = [...half, ...half.slice(1, -1).reverse().map(([x, y, l]) => [1530 - x, y, l])].map(([x, y, l]) => ({ ...cal.unproject(x, y), l }));
@@ -167,18 +197,14 @@ export class Stage {
     }
     for (let r = 0; r < rows; r++) for (let i = 0; i < n; i++) { const a = s0 + r * (n + 1) + i, b = a + n + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('up', new THREE.Float32BufferAttribute(up, 1)); geo.setIndex(idx);
-    if (this.stad) { this.scene.remove(this.stad, this.plinth); this.stad.geometry.dispose(); this.stad.material.uniforms.map.value.dispose(); this.stad.material.dispose(); }
     this.stad = new THREE.Mesh(geo, new THREE.ShaderMaterial({ uniforms: { M: { value: cal.M }, T: { value: cal.t }, map: { value: tex }, time: { value: 0 }, cheer: { value: 0 }, dim: { value: 1 }, tint: { value: new THREE.Color('#fff4e2') } }, vertexShader: STAD_V, fragmentShader: STAD_F, side: THREE.DoubleSide }));
     this.stad.frustumCulled = false; this.scene.add(this.stad);
     const c1 = cal.unproject(30, 962), c2 = cal.unproject(1506, 962), sh = new THREE.Shape([new THREE.Vector2(c1.x, c1.y), new THREE.Vector2(c2.x, c2.y), new THREE.Vector2(c2.x + 1, 36), new THREE.Vector2(12, 44), new THREE.Vector2(-12, 44), new THREE.Vector2(c1.x - 1, 36)]);
     this.plinth = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 1.5, bevelEnabled: false }), new THREE.MeshStandardMaterial({ color: '#171210', roughness: 0.6 }));
     this.plinth.rotation.x = -Math.PI / 2; this.plinth.position.y = -1.6; this.scene.add(this.plinth);
-    this.clearDecals();
-    const q = (u, v) => cal.unproject(u, v);
-    this.dugout = [[[262, 742], [318, 786], [384, 826], [452, 860], [526, 884], [300, 742], [362, 776], [428, 812], [500, 842]].map(([u, v]) => q(u, v))];
-    this.dugout.push(this.dugout[0].map((p) => ({ x: -p.x, y: p.y })));
-    this.onDeck = [q(508, 792), q(1022, 792)];
-    this.crowdSpots = [[110, 470], [80, 650], [140, 760], [260, 850], [380, 890], [180, 290], [260, 260], [1420, 470], [1450, 650], [1390, 760], [1270, 850], [1150, 890], [1350, 290], [1270, 260]].map(([u, v]) => { const p = q(u, v); return V(p.x * 0.97, p.y * 0.97, 1.5 + Math.random() * 2); });
+  }
+  dropPainted() {
+    if (!this.stad) return; this.scene.remove(this.stad, this.plinth); this.stad.geometry.dispose(); this.stad.material.uniforms.map.value.dispose(); this.stad.material.dispose(); this.plinth.geometry.dispose(); this.plinth.material.dispose(); this.stad = this.plinth = null;
   }
 
   // ---- camera ---------------------------------------------------------------
@@ -285,7 +311,7 @@ export class Stage {
   sparks(at, n = 30, color = ['#fff3b0', '#ffc94d', '#ff8d2b']) { this.emit(n, { at, speed: 13, g: 18, life: 0.5, size: 0.22, color, sphere: true }); }
   firework(at, colors) { this.emit(95, { at, speed: 17, g: 7, drag: 1.4, life: 1.5, size: 0.5, color: colors, sphere: true }); }
   confetti(colors, n = 260) { this.emit(n, { at: V(0, 12, 26), box: 46, boxY: 10, speed: 2, g: 5, drag: 1.2, life: 4.5, size: 0.42, color: colors, flutter: true }); }
-  cameraFlashes(n = 14) { for (let i = 0; i < n; i++) setTimeout(() => { const s = this.crowdSpots?.[Math.random() * this.crowdSpots.length | 0]; if (s) this.emit(1, { at: s, box: 5, boxY: 1, speed: 0.01, g: 0, life: 0.16, size: 2.2, color: '#ffffff' }); }, Math.random() * 1500); }
+  cameraFlashes(n = 14) { for (let i = 0; i < n; i++) setTimeout(() => { const s = this.crowdSpots?.[Math.random() * this.crowdSpots.length | 0]; if (s) this.emit(1, { at: s, box: this.flashBox, boxY: 1, speed: 0.01, g: 0, life: 0.16, size: 2.2, color: '#ffffff' }); }, Math.random() * 1500); }
 
   // ---- dice ------------------------------------------------------------------------
   dieGeo() { return this._dg ||= new RoundedBoxGeometry(1, 1, 1, 4, 0.13); }

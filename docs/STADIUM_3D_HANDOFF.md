@@ -1,5 +1,7 @@
 # Gallows Diamond · 3D stadium handoff for Claude Code Fable 5.2
 
+**Status, 20 December 2026: integrated and on by default.** `src/render/park3d.js` loads the park, animates the crowd, dims and disposes; `Stage.loadStadium` in `src/render/stage.js` swaps parks and falls back to the painted board. Options has a Ballparks setting for the painted boards, and `?parks=painted` or `?parks=3d` overrides it for testing. Bench spots that clip a dugout roof are stepped clear automatically (`Park.clearSpot`). The notes below are the original brief.
+
 This change adds art only. The live game still uses its projected WebP boards. When asked to integrate, start with Bellford behind a local switch, then test Velvet Court and Orchard Choir. The latter two have the most seats and the most geometry, respectively. All paths below are relative to the repository root.
 
 [Compare the 12 parks](stadium-previews/parks.jpg) · [Inspect the 12 home crowds](stadium-previews/supporters.jpg) · [Asset manifest](../assets/stadiums-3d/manifest.json)
