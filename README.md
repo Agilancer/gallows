@@ -55,11 +55,13 @@ Not in yet: Legends, park fixtures and special balls, hit and run, fatigue, and 
 | `src/data/teams.js` | Clubs, rosters, lineups, skills, gear |
 | `src/render` | Table, 3D parks (`park3d.js`), painted boards, miniatures, dice, diagrams |
 | `src/director.js` | Turns engine events into cameras, motion and sound |
-| `src/ui` | Scoreboard, coach controls, tutorial |
-| `assets` | Images, sounds, fonts, and the 3D parks in `assets/stadiums-3d` |
+| `src/ui` | Scoreboard, coach controls, tutorial, and the menu screens (`screens.js`) |
+| `src/menus.css` | Look of the title, club select, lessons, splash, pause and end card, and the in-match skin |
+| `assets` | Images, sounds, fonts, the logo, club portraits in `assets/clubs`, and the 3D parks in `assets/stadiums-3d` |
 | `lib/vendor.js` | Bundled three.js and cannon-es, built from `tools/vendor.js` |
 | `tools/sim.mjs` | Plays headless CPU games and checks the rules hold (`npm run sim`) |
 | `tools/build_assets.py` | Rebuilds the web images from the original art zips. It does not make the 3D parks |
+| `tools/build_menu_art.py` | Rebuilds the logo and the club select portraits from the player zip and the logo PNG |
 | `docs/STADIUM_3D_HANDOFF.md` | How the 3D parks are built and wired in |
 
 Sound sources and licences are in [CREDITS.md](CREDITS.md).
